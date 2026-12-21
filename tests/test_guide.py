@@ -138,7 +138,7 @@ class GuideTests(unittest.TestCase):
         self.navigate('page-start')
         self.search('DX6VS')
         self.assertGreater(self.page.locator('#start-results .start-hit').count(), 0)
-        self.assertEqual(self.page.locator(".ref-card").count(), 150)
+        self.assertEqual(self.page.locator(".ref-card").count(), 151)
 
     def test_pc_pages_fit(self):
         for width in [1024, 1280, 1440, 1920]:
@@ -271,6 +271,15 @@ class GuideTests(unittest.TestCase):
         self.assertEqual(html.count('Check for wiring connections. Replace integrated control board<br><em>[Note, not in this manual: TSB C-GN-PT-0097'), 3)
         self.assertIn('connect an 18-24awg jumper wire from the unused 3/16&rdquo; QC <strong>TWIN</strong> connection', html)
         self.assertIn('The EEH error code will not affect system operations and should be ignored.', html)
+
+    def test_e30_service_bulletin_matches_daikin_text(self):
+        html = (self.site / 'index.html').read_text(encoding='utf-8')
+        for text in ['TSB C-GN-SP-0095', 'May 22, 2026', '2545135', '2573265', '2559717', '2573266',
+                     'experiencing repeated E30 fault codes in areas with confirmed unstable power']:
+            self.assertIn(text, html)
+        # Advice Daikin's bulletin does not print must not be added to the card
+        self.assertNotIn('An E30 code by itself is not a reason', html)
+        self.assertNotIn('do not select by tonnage alone', html)
 
     def test_new_manual_fault_charts_and_field_checks(self):
         page = self.page
