@@ -138,7 +138,7 @@ class GuideTests(unittest.TestCase):
         self.navigate('page-start')
         self.search('DX6VS')
         self.assertGreater(self.page.locator('#start-results .start-hit').count(), 0)
-        self.assertEqual(self.page.locator(".ref-card").count(), 149)
+        self.assertEqual(self.page.locator(".ref-card").count(), 150)
 
     def test_pc_pages_fit(self):
         for width in [1024, 1280, 1440, 1920]:
@@ -263,6 +263,14 @@ class GuideTests(unittest.TestCase):
         for field, value in [('#q-od', '80'), ('#q-ls', '100'), ('#q-lt', '92')]:
             page.fill(field, value)
         self.assertIn('Subcooling within target', page.locator('#q-out').inner_text())
+
+    def test_eeh_manual_text_and_service_bulletin(self):
+        html = (self.site / 'index.html').read_text(encoding='utf-8')
+        # Manual chart cells keep the printed text; the bulletin is a separate, marked note
+        self.assertNotIn('if the applicable diagnostic procedure calls for it', html)
+        self.assertEqual(html.count('Check for wiring connections. Replace integrated control board<br><em>[Note, not in this manual: TSB C-GN-PT-0097'), 3)
+        self.assertIn('connect an 18-24awg jumper wire from the unused 3/16&rdquo; QC <strong>TWIN</strong> connection', html)
+        self.assertIn('The EEH error code will not affect system operations and should be ignored.', html)
 
     def test_new_manual_fault_charts_and_field_checks(self):
         page = self.page
