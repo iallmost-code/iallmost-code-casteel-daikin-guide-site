@@ -24,7 +24,7 @@ class ReferenceCrossChecks(unittest.TestCase):
         self.page.close()
 
     def nav(self, page):
-        self.page.locator(f'#field-nav label[for="page-{page}"]').click()
+        self.page.locator(f'aside [data-page={page}]').click()
 
     def weigh_in(self, model, tons, length):
         self.nav("charge")

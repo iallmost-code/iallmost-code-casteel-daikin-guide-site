@@ -11,7 +11,7 @@ class AuditRegressions(unittest.TestCase):
   self.g=self.b.new_page(viewport={'width':1440,'height':1000});self.g.set_default_timeout(5000);self.errors=[];self.g.on('pageerror',lambda e:self.errors.append(str(e)));self.g.goto((ROOT/'index.html').as_uri())
  def tearDown(self):self.g.close();self.assertEqual(self.errors,[])
  def field(self,id,v,event='input'):self.g.evaluate('([id,v,event])=>{const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event(event,{bubbles:true}))}',[id,str(v),event])
- def nav(self,id):self.g.locator('#field-nav label[for='+id+']').click()
+ def nav(self,id):self.g.locator('aside [data-page='+id.removeprefix('page-')+']').click()
  def model(self,model):
   self.nav('page-models');self.field('eu-query',model);self.g.locator('#eu-search').evaluate('(e)=>e.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}))')
  def charge(self,ref='410',model='OWN',tons=None):
@@ -75,3 +75,26 @@ class AuditRegressions(unittest.TestCase):
    self.field('q-fit-procedure',procedure,'change');self.field('q-ls',100);self.field('q-lt',100-sc);self.assertIn('within target',self.g.locator('#q-out').inner_text())
  def test_airflow_only_amst_model_opens_original_source(self):
   self.model('AMST36CU1300');self.assertNotIn('QminCFM',self.g.locator('#eu-specs').inner_text());self.g.locator('#eu-open-equipment').click();self.assertTrue(self.g.locator('#reference-85').is_visible())
+ def test_dh9vs_4_ton_shows_spec_sheet_without_verdict(self):
+  self.charge('32','DH9VS','4');self.field('q-ls',100);self.field('q-lt',89);out=self.g.locator('#q-out').inner_text()
+  self.assertIn('No target printed',out);self.assertIn('11 ± 1',out);self.assertIn('does not list a 4-ton',out);self.assertNotIn('within target',out)
+ def test_se_heat_pump_cards_list_superheat_for_every_tonnage(self):
+  # IOD-4047A p11 and IOD-4064A p11 print one cooling superheat per tonnage; the cards must carry all of them
+  def card(model):return self.g.evaluate("(m)=>{const c=[...document.querySelectorAll('details.ref-card')].find(d=>d.querySelector('summary')&&d.querySelector('summary').textContent.trim().toUpperCase().startsWith(m));return c?c.textContent.replace(/\\s+/g,' '):''}",model)
+  dh4=card('DH4SE');dh5=card('DH5SE')
+  for want in ['1.5 ton 19 ± 1°F','2.0 ton 19 ± 1°F','2.5 ton 17 ± 1°F','3.0 ton 15 ± 1°F','3.5 ton 16 ± 1°F','4.0 ton 16 ± 1°F','5.0 ton 16 ± 1°F']:self.assertIn(want,dh4,'DH4SE '+want)
+  for want in ['1.5 ton 19 ± 1°F','2.0 ton 18 ± 1°F','2.5 ton 15 ± 1°F','3.0 ton 16 ± 1°F','3.5 ton 16 ± 1°F','4.0 ton 16 ± 1°F']:self.assertIn(want,dh5,'DH5SE '+want)
+  self.assertIn('Two Stage (5-Ton): superheat 16 ± 1°F (low stage, cooling); subcool 6 ± 1°',dh5)
+ def test_dh4se_dh5se_liquid_chart_reaches_printed_675_psig(self):
+  for model in ('DH4SE','DH5SE'):
+   self.charge('32',model,'3');self.assertAlmostEqual(self.g.evaluate("()=>{const P=window.__chgcalc.r32pt();return window.__chgcalc.satIn(P.liq,675)}"),156,places=6,msg=model)
+ def test_fit_network_card_keeps_printed_led_causes_and_fixes(self):
+  # 3P761829-1B p.47: the Green 1 Steady Flash row prints two causes and an installation-type check
+  import pathlib
+  html=(pathlib.Path(__file__).resolve().parent.parent/'index.html').read_text(encoding='utf-8')
+  for want in ['Unit is installed as a legacy/traditional system','Check installation type (legacy/traditional or communicating)','Check for shorts in low voltage wiring','Depress learn button. Verify wiring connection.']:self.assertIn(want,html,want)
+ def test_coresense_and_leak_board_cards_do_not_add_advice_the_manual_omits(self):
+  import pathlib
+  html=(pathlib.Path(__file__).resolve().parent.parent/'index.html').read_text(encoding='utf-8')
+  for gone in ['before condemning the compressor','before condemning the module','Check each item in order','replace the sensor only','the connector issue can\'t be isolated','sits on the indoor coil drain pan']:self.assertNotIn(gone,html,gone)
+  for want in ['Check TXV bulb installation (size, location and contact)'.lower(),'relace both the sensor [printed this way in the manual','Check system pressures and lines for any leaks. Re-Check HVAC performance after addressing any issues.']:self.assertIn(want.lower(),html.lower(),want)

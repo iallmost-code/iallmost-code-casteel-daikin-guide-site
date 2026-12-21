@@ -31,9 +31,14 @@ class OfficeFlows(unittest.TestCase):
  def test_all_sidebar_destinations_and_desktop_widths(self):
   for width in [800,1024,1440,1920]:
    self.g.set_viewport_size({'width':width,'height':1000})
-   for label in self.g.locator('#field-nav label[for]').all():
+   for label in self.g.locator('aside [data-page]').all():
     if not label.is_visible():continue
-    dest=label.get_attribute('for');label.click();self.assertTrue(self.g.locator('#'+dest).is_checked())
+    dest='page-'+label.get_attribute('data-page');label.click()
+    if dest in ('page-start','page-wiring'):
+     self.assertTrue(self.g.locator('#view').is_visible())
+     self.assertTrue(self.g.locator('.grid' if dest=='page-start' else '#view article .open').first.is_visible())
+     continue
+    self.assertTrue(self.g.locator('#'+dest).is_checked())
     self.assertGreater(self.g.locator('main .section-block:visible').count(),0,dest)
  def test_header_search_routes_faults_and_clears(self):
   self.g.locator('#global-search').fill('EA1');self.assertGreater(self.g.locator('.start-hit:visible').count(),0)
@@ -45,8 +50,8 @@ class OfficeFlows(unittest.TestCase):
   # Chromium may reset navigator.onLine on a worker navigation. Also deny
   # the origin so this test proves a cached fallback, not a network response.
   self.g.wait_for_function('document.getElementById("offline-status").textContent.includes("Saved") || document.getElementById("offline-status").textContent.includes("saved")')
-  self.g.locator('#field-nav label[for=page-models]').click();self.g.locator('#eu-query').fill('AMST36CU1300');self.g.locator('#eu-search button').click();self.assertTrue(self.g.locator('#eu-workspace').is_visible())
-  self.g.locator('#field-nav label[for=page-charge]').click();self.g.locator('#q-ref [data-r="32"]').click();self.g.locator('#q-unit').select_option('DH4SE');self.g.locator('#q-operation').select_option('cool')
+  self.g.locator('aside [data-page=models]').click();self.g.locator('#eu-query').fill('AMST36CU1300');self.g.locator('#eu-search button').click();self.assertTrue(self.g.locator('#eu-workspace').is_visible())
+  self.g.locator('aside [data-page=charge]').click();self.g.locator('#q-ref [data-r="32"]').click();self.g.locator('#q-unit').select_option('DH4SE');self.g.locator('#q-operation').select_option('cool')
   for id,value in [('q-od','85'),('q-ls','100'),('q-lt','92')]:self.g.locator('#'+id).fill(value)
   self.assertIn('Subcooling within target',self.g.locator('#q-out').inner_text())
  def test_waiting_update_activates_its_saved_release_offline(self):
@@ -63,3 +68,29 @@ class OfficeFlows(unittest.TestCase):
    self.assertEqual(self.g.evaluate('caches.keys()'),['daikin-guide-audit-release-B'])
   finally:
    (self.site/'index.html').write_text(old_html);(self.site/'sw.js').write_text(old_sw)
+
+ def test_bookmark_survives_reload_and_call_notes_are_temporary(self):
+  g=self.g
+  g.locator('.lower [data-save]').first.click()
+  g.locator('aside [data-mode=Notes]').click()
+  g.locator('#notes textarea').fill('Test only')
+  g.keyboard.press('Escape')
+  g.reload()
+  g.locator('aside [data-mode=Notes]').click()
+  self.assertEqual(g.locator('#notes textarea').input_value(),'')
+  g.keyboard.press('Escape')
+  g.locator('aside [data-mode=Saved]').click()
+  g.locator('#list .open').filter(has_text='0097').click()
+  self.assertTrue(g.locator('#tsb-c-gn-pt-0097').is_visible())
+  self.assertTrue(g.locator('#tsb-c-gn-pt-0097').evaluate('card=>card.open'))
+  g.locator('aside [data-mode=Recent]').click()
+  self.assertIn('0097',g.locator('#list').inner_text())
+
+ def test_exact_fault_keyboard_shortcut(self):
+  g=self.g
+  g.keyboard.press('Control+k')
+  g.locator('#global-search').fill('EA1')
+  self.assertIn('DR80TC',g.locator('#inline .open').first.inner_text())
+  g.keyboard.press('Enter')
+  self.assertTrue(g.locator('tr.codehit').is_visible())
+  self.assertIn('EA1',g.locator('tr.codehit').inner_text())

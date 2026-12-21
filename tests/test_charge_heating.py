@@ -9,7 +9,7 @@ class HeatingTests(unittest.TestCase):
  @classmethod
  def tearDownClass(cls):cls.b.close();cls.p.stop()
  def setUp(self):
-  self.page=self.b.new_page();self.page.set_default_timeout(2500);self.errors=[];self.page.on('pageerror',lambda e:self.errors.append(str(e)));self.page.goto((ROOT/'index.html').as_uri());self.page.locator('#field-nav label[for=page-charge]').click();self.page.locator('#q-ref [data-r="32"]').click();self.page.locator('#q-unit').select_option('DH4SE');self.page.locator('#q-tons').select_option('3')
+  self.page=self.b.new_page();self.page.set_default_timeout(2500);self.errors=[];self.page.on('pageerror',lambda e:self.errors.append(str(e)));self.page.goto((ROOT/'index.html').as_uri());self.page.locator('aside [data-page=charge]').click();self.page.locator('#q-ref [data-r="32"]').click();self.page.locator('#q-unit').select_option('DH4SE');self.page.locator('#q-tons').select_option('3')
  def tearDown(self):self.page.close();self.assertEqual(self.errors,[])
  def test_mode_selection_required(self):
   self.page.locator('#q-od').fill('65');self.assertIn('Select operating mode',self.page.locator('#q-out').inner_text())

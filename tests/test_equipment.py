@@ -12,8 +12,8 @@ class EquipmentTests(unittest.TestCase):
   self.page=self.b.new_page(viewport={'width':1440,'height':1000});self.page.set_default_timeout(3000);self.errors=[];self.page.on('pageerror',lambda e:self.errors.append(str(e)));self.page.goto((ROOT/'index.html').as_uri())
  def tearDown(self):self.page.close();self.assertEqual(self.errors,[])
  def open(self):
-  self.assertEqual(self.page.locator('#field-nav label[for=page-models]').count(),1,'Unified lookup is missing')
-  self.page.locator('#field-nav label[for=page-models]').click()
+  self.assertEqual(self.page.locator('aside [data-page=models]').count(),1,'Unified lookup is missing')
+  self.page.locator('aside [data-page=models]').click()
  def test_model_overview(self):
   self.open();self.assertIn('DC9VSA2410A',self.page.locator('#eu-model-name').inner_text());self.assertIn('22.4',self.page.locator('#eu-specs').inner_text());self.assertIn('76 oz',self.page.locator('#eu-charge-note').inner_text())
  def test_matchups_hidden_but_catalog_preserved(self):
@@ -30,7 +30,7 @@ class EquipmentTests(unittest.TestCase):
   self.open();self.page.locator('[data-eu-tab=charging]').click();self.page.locator('#eu-open-charge').click();self.assertEqual(self.page.locator('.page-radio:checked').get_attribute('id'),'page-charge');self.assertEqual(self.page.locator('#q-unit').input_value(),'DC9VS');self.assertEqual(self.page.locator('#q-tons').input_value(),'2')
  def test_sources_and_ahri_navigation(self):
   self.open();self.page.locator('[data-eu-tab=manuals]').click();self.assertGreater(self.page.locator('#eu-manual-list a').count(),0);self.assertIn('#page=39',self.page.locator('#eu-wiring-link').get_attribute('href'))
-  self.page.locator('main label[for=page-sources]:visible').click();self.assertTrue(self.page.locator('#sec-source-documents').is_visible())
+  self.page.locator('.tabs [data-page=sources]').click();self.assertTrue(self.page.locator('#sec-source-documents').is_visible())
  def test_print_summary_omits_matchup_information(self):
   self.open();self.page.evaluate('window.print=()=>{window.printCalled=true}');self.page.locator('#eu-print').click();self.assertTrue(self.page.evaluate('window.printCalled'))
   text=self.page.locator('#equipment-print-sheet').inner_text();self.assertIn('DC9VSA2410A',text);self.assertNotIn('Catalog AHRI',text);self.assertNotIn('SEER2',text)

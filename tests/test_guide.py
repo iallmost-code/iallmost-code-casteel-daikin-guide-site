@@ -59,17 +59,12 @@ class GuideTests(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def navigate(self, destination):
-        # Equipment tab: Model lookup, Equipment info, Known gaps and Sources share one top-level tab.
-        # The AHRI matchup page is hidden on purpose; its catalog data stays in the file.
-        if destination in ('page-catalog', 'page-gaps', 'page-sources'):
-            self.page.locator('#field-nav label[for="page-models"]').click()
-            self.page.locator(f'main .eq-subnav label[for="{destination}"]:visible').click()
-        elif destination == 'page-dip':
-            # DIP switches is a sub-tab of the Diagnostics tab.
-            self.page.locator('#field-nav label[for="page-fault"]').click()
-            self.page.locator('main .eq-subnav label[for="page-dip"]:visible').click()
+        key = destination.removeprefix('page-')
+        if key == 'gaps':
+            self.page.locator('aside [data-page=models]').click()
+            self.page.locator('.tabs [data-page=gaps]').click()
         else:
-            self.page.locator(f'#field-nav label[for="{destination}"]').click()
+            self.page.locator(f'aside [data-page="{key}"]').click()
 
     def search(self, query):
         self.page.locator('#global-search').fill(query)
@@ -108,7 +103,7 @@ class GuideTests(unittest.TestCase):
             self.page.keyboard.press('Meta+k')
             self.assertEqual(self.page.evaluate('document.activeElement.id'), 'global-search')
         self.navigate('page-start')
-        self.page.locator('.start-btn[data-q="furnace"]').click()
+        self.page.locator('[data-furnace]').click()
         self.assertEqual(self.page.locator('#global-search').input_value(), 'furnace')
 
     def test_model_lookup_and_hidden_ahri(self):
@@ -149,7 +144,7 @@ class GuideTests(unittest.TestCase):
 
     def test_charge_sheet(self):
         page = self.page
-        page.locator('#field-nav label[for="page-charge"]').click()
+        page.locator('aside [data-page=charge]').click()
         page.select_option('#q-unit', 'DX6VSA')
         page.select_option('#q-tons', '2.0')
         page.select_option('#q-operation', 'cool')
@@ -176,7 +171,7 @@ class GuideTests(unittest.TestCase):
 
     def test_r32_manual_tables(self):
         page = self.page
-        page.locator('#field-nav label[for="page-charge"]').click()
+        page.locator('aside [data-page=charge]').click()
         page.locator('#q-ref button[data-r="32"]').click()
         # DC6VSA only comes in 1.5 to 3 ton; its 3-ton target is 13 (3P761829-1B p31)
         page.select_option('#q-unit', 'DC6VSA')
@@ -212,7 +207,7 @@ class GuideTests(unittest.TestCase):
 
     def test_charge_impossible_readings_and_heating_mode(self):
         page = self.page
-        page.locator('#field-nav label[for="page-charge"]').click()
+        page.locator('aside [data-page=charge]').click()
         page.locator('#q-ref button[data-r="32"]').click()
         # The field report: DH4SE 3 ton, 65 F outdoor, suction 155 / 180, liquid 600 / 20
         page.select_option('#q-unit', 'DH4SE')
@@ -303,7 +298,7 @@ class GuideTests(unittest.TestCase):
 
     def test_new_manual_fault_charts_and_field_checks(self):
         page = self.page
-        page.locator('#field-nav label[for="page-fault"]').click()
+        page.locator('aside [data-page=fault]').click()
         cards = page.locator('#sec-fault-codes section.ref-card')
         labels = ' '.join(cards.locator('.fault-platform-label').all_inner_texts())
         for title in ['IOD-4054 p.22-23', 'IOD-4053 p.31-34', 'RS6612301 p.34-37', 'REVERSING VALVE', 'DEFROST CONTROL', 'UNLOADER TEST', 'CRANKCASE HEATER']:

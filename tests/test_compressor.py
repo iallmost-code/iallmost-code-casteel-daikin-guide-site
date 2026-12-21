@@ -14,7 +14,7 @@ class CompressorCheckTest(unittest.TestCase):
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto((ROOT / "index.html").as_uri())
-            link = page.locator('#field-nav label[for="page-compressor"]')
+            link = page.locator('aside [data-page=compressor]')
             self.assertEqual(link.count(), 1, "Compressor Check needs its own sidebar tab")
             link.focus()
             page.keyboard.press("Enter")
@@ -30,7 +30,7 @@ class CompressorCheckTest(unittest.TestCase):
             was_open = card.evaluate("(el) => el.open")
             card.locator("summary").click()
             self.assertNotEqual(card.evaluate("(el) => el.open"), was_open)
-            page.locator('#field-nav label[for="page-charge"]').click()
+            page.locator('aside [data-page=charge]').click()
             expect(page.locator("#sec-charge")).to_be_visible()
             expect(page.locator("#sec-compressor")).to_be_hidden()
             self.assertEqual(errors, [])

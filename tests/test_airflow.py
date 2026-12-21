@@ -15,7 +15,7 @@ class AirflowTests(unittest.TestCase):
   self.page=self.b.new_page(viewport={'width':1440,'height':1000});self.errors=[]
   self.page.set_default_timeout(3000)
   self.page.on('pageerror',lambda e:self.errors.append(str(e)))
-  self.page.goto((ROOT/'index.html').as_uri());self.page.locator('#field-nav label[for=page-air]').click()
+  self.page.goto((ROOT/'index.html').as_uri());self.page.locator('aside [data-page=air]').click()
  def tearDown(self):self.page.close();self.assertEqual(self.errors,[])
  def test_cooling_pressure_tap_and_missing_watts(self):
   self.assertEqual(self.page.locator('#ag-cfm').count(),1,'Guided lookup is missing')
@@ -44,7 +44,7 @@ class AirflowTests(unittest.TestCase):
   self.page.locator('#ag-open-source').click()
   self.assertTrue(self.page.locator('#ag-references').evaluate('(e)=>e.open'))
   self.assertTrue(self.page.locator('#reference-89').is_visible())
-  self.page.locator('#field-nav label[for=page-start]').click();self.page.locator('#global-search').fill('DR80SN0403A')
+  self.page.locator('aside [data-page=start]').click();self.page.locator('#global-search').fill('DR80SN0403A')
   self.page.locator('.start-hit[data-sid=sec-air]:visible').first.click()
   self.assertTrue(self.page.locator('#ag-references').evaluate('(e)=>e.open'))
  def test_each_family_opens_correct_visible_reference(self):
