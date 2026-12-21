@@ -281,6 +281,26 @@ class GuideTests(unittest.TestCase):
         self.assertNotIn('An E30 code by itself is not a reason', html)
         self.assertNotIn('do not select by tonnage alone', html)
 
+    def test_zoning_cards_match_manuals(self):
+        html = (self.site / 'index.html').read_text(encoding='utf-8')
+        # EWC twinning: current code 1.88 sheet 090376A0180 says one 60va transformer, no separate transformers
+        for text in ['EWC Addendum 090376A0180 (code 1.88)', 'DO NOT use separate transformers!',
+                     'Install a dedicated 24v 60va listed transformer', 'DO NOT use Zone 1 (Panel A) for twinning']:
+            self.assertIn(text.replace("'", '&rsquo;'), html.replace("'", '&rsquo;'))
+        self.assertNotIn('EWC Twinning Bulletin 090376A0185', html)
+        self.assertNotIn('may power both panels if polarity is maintained', html)
+        # Daikin DOZP transformer table and damper limits as printed in IOD-7195 p.2 and p.6
+        for text in ['Quick Selection Table', 'Assume using 2VA dampers', '<td>40VA</td><td>Up to 6</td><td>Up to 3</td>',
+                     '<td>100VA</td><td>Up to 24</td><td>Up to 6</td>', 'up to 4 dampers per zone']:
+            self.assertIn(text, html)
+        for text in ['40VA (min allowed)', '100VA (max allowed)', 'daisy-chained', 'A bigger job (4 stats']:
+            self.assertNotIn(text, html)
+        # EWC's two documents disagree on the BIAS switches, so both are shown
+        self.assertIn('The preferred Dip Switch configuration is Outdoor DS1 = OFF and UT3000 BIAS = OFF.', html)
+        self.assertIn('should be ON.', html)
+        # E77 comes from Daikin's install manual p.7
+        self.assertIn('The indoor unit will report an E77 error code if a primary thermostat is not detected.', html)
+
     def test_new_manual_fault_charts_and_field_checks(self):
         page = self.page
         page.locator('#field-nav label[for="page-fault"]').click()
