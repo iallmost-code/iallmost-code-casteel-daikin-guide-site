@@ -6238,6 +6238,8 @@ html body #page-chk32:checked ~ main .eq-sub[for='page-chk32'],html body #page-c
 .calc-out.ok:not(:empty){border-left-color:#3ddc84;background:#0b2f26}
 .calc-out.low:not(:empty){border-left-color:#ffc247;background:#33290a}
 .calc-out.high:not(:empty){border-left-color:#ff6b6b;background:#3a1418}
+.calc-out .calc-switch{margin:6px 0;padding:10px 16px;border-radius:8px;border:1px solid #5ab0ff;background:#12365a;color:#e8f3ff;font:inherit;font-weight:700;cursor:pointer}
+.calc-out .calc-switch:hover{background:#1a4a7a}
 .calc-out.warn:not(:empty){border-left-color:#ffc247;background:#2f2508}
 .calc-note{border:1px dashed #3c5a6e;border-radius:12px;padding:12px 14px;font-size:13px;color:#b9d2e4;line-height:1.5}
 .calc-note.warn{border-color:#c28a1a;color:#ffe2a3}
@@ -6350,7 +6352,9 @@ html body main#field-content.shell .calc-mode button.on{background:linear-gradie
   function heatingCheck(out,u,sh){
   var method='Heating charge cannot be judged with the cooling subcooling target. Use this unit’s heating procedure and applicable nameplate / line-set charge data; no add/remove-charge verdict is made here.';
   if(u!=='OWN'&&!/^(DH|DZ)/.test(u)){show(out,'warn','AC-only outdoor unit selected',['This outdoor model does not provide heat-pump heating. Indoor electric strip heat does not change its outdoor charging procedure. Select the correct equipment and operating mode.']);return;}
-  if(REF!=='32'||(u!=='DH4SE'&&u!=='DH5SE')){show(out,'info','No verified heating target connected for this model',[method,'Cooling targets are disabled in Heating. Consult the exact manufacturer manual. Existing line-set weigh-in tables remain available below.']);return;}
+  if(REF!=='32'||(u!=='DH4SE'&&u!=='DH5SE')){
+   var swBtn='<button type="button" class="calc-switch" onclick="var s=document.getElementById(\'q-operation\');s.value=\'cool\';s.dispatchEvent(new Event(\'change\',{bubbles:true}))">Switch to Cooling and get the charge answer</button>';
+   show(out,'info','Heating: Daikin prints no heating charge target for '+u+' &mdash; check the charge in Cooling',['<strong>To find out if this heat pump is over or undercharged:</strong> switch Operating mode to <strong>Cooling</strong>. The subcooling targets in this guide are Daikin&rsquo;s cooling-mode charge targets, and Cooling gives you a clear UNDERCHARGED / OVERCHARGED / OK answer.',swBtn,'In heating, charge by weight: use the <strong>line set weigh-in</strong> below (factory charge plus the line set adjustment), then make the final charge adjustment in the cooling cycle. Heating-mode readings are not used for an add/remove decision.']);return;}
   var tn=parseFloat($('q-tons').value),doc,url,refs;
   if(u==='DH4SE'){doc='IOD-4047A';url='https://daikincomfort.com/docs/default-source/dh4se/im-iod-4047a.pdf#page=11';refs=[{v:8,l:'IOD-4047A p.11 lists heating superheat'}];}
   else{doc='IOD-4064A';url='https://daikincomfort.com/docs/default-source/dh5se/im-iod-4064a.pdf#page=11';
@@ -6430,7 +6434,15 @@ html body main#field-content.shell .calc-mode button.on{background:linear-gradie
    if(t==='2'&&od<80&&(u==='DC6VSA'||u==='DC6VSS'||u==='DH6VS')){g=g.slice();g[1]=10;g[3]='Outdoor is below 80 &deg;F: the install manual sets the 2-ton CHARGE VERIFICATION TEST target to 10 &plusmn; 1 &deg;F (3P761829-1B p. 31).';}
    if(sc===null){show(out,'info','Enter the liquid saturation and liquid line temp',lines);return;}
    var procedure=$('q-fit-procedure').value;
-   if(!procedure){show(out,'info','Select the manufacturer cooling procedure',lines.concat(['TEST and FULL use separate targets. Select the procedure actually being performed, and follow its setup instructions in the exact unit manual.']));return;}
+   if(!procedure){
+    if(typeof g==='number'){procedure='test';lines.push('Only the charge verification test target is printed for this model, so it is used here.');}
+    else{
+     var bT=band(sc,g[1]-1,g[1]+1),bF=band(sc,g[2]-1,g[2]+1);
+     var lT='Charge verification test (TEST): <b>'+g[1]+' &plusmn; 1 &deg;F</b> &rarr; '+bT,lF='Full-capacity charging table (FULL): <b>'+g[2]+' &plusmn; 1 &deg;F</b> &rarr; '+bF;
+     if(bT===bF){lines.push(lT);lines.push(lF);lines.push('TEST and FULL give the same answer for your reading. Pick the procedure you are running above to lock it in.');return verdictOut(out,[bT],lines,'Not more than 8 oz may be added to reach the target. Add 1 oz at a time and wait 10 minutes.');}
+     show(out,'info','TEST and FULL give different answers &mdash; pick the one you are running',lines.concat([lT,lF,'TEST and FULL use separate targets. Select the procedure you are performing above and follow its setup in the exact unit manual.']));return;
+    }
+   }
    if(typeof g==='number'&&procedure!=='test'){show(out,'warn','No full-capacity target connected for this model',lines.concat(['Use the exact manufacturer procedure. Do not transfer the charge verification test target to full-capacity charging.']));return;}
    var target=typeof g==='number'?g:g[procedure==='test'?1:2],st2=[band(sc,target-1,target+1)];
    lines.push((procedure==='test'?'Charge verification test (TEST)':'Full-capacity charging table (FULL)')+': <b>'+target+' &plusmn; 1 &deg;F</b> &rarr; '+st2[0]);
@@ -6467,11 +6479,12 @@ html body main#field-content.shell .calc-mode button.on{background:linear-gradie
   }
  }
  function verdictOut(out,res,lines,addNote){
+  var chk='Before adjusting, confirm indoor airflow and static pressure are in tolerance (Daikin requires this before charging), and let the readings settle between each adjustment.';
   if(!res.length)show(out,'info','No subcooling comparison available',lines);
-  else if(res.every(function(s){return s==='in range';}))show(out,'ok','Subcooling within target',lines.concat(['A target comparison alone does not establish the refrigerant charge. Confirm the operating procedure, airflow and system conditions.']));
+  else if(res.every(function(s){return s==='in range';}))show(out,'ok','Subcooling within target &mdash; charge is OK for this check',lines.concat(['Daikin&rsquo;s charge check is subcooling at the target above. Nothing to add or remove.']));
   else if(res.some(function(s){return s==='in range';}))show(out,'info','Charge matches some printed targets but not others',lines);
-  else if(res.every(function(s){return s==='LOW';}))show(out,'low','Subcooling below target — verify procedure and system conditions',addNote?lines.concat([addNote]):lines);
-  else if(res.every(function(s){return s==='HIGH';}))show(out,'high','Subcooling above target — verify procedure and system conditions',lines);
+  else if(res.every(function(s){return s==='LOW';}))show(out,'low','Subcooling below target &mdash; UNDERCHARGED: add refrigerant',lines.concat(['<strong>What to do:</strong> Daikin: if subcooling is low, add charge to bring subcooling up to target.'].concat(addNote?[addNote]:[],[chk])));
+  else if(res.every(function(s){return s==='HIGH';}))show(out,'high','Subcooling above target &mdash; OVERCHARGED: remove refrigerant',lines.concat(['<strong>What to do:</strong> Daikin: if subcooling is high, remove charge to bring subcooling down to target.',chk]));
   else show(out,'info','Readings fall between the printed targets',lines);
  }
  /* ---------- line set weigh-in ---------- */

@@ -98,3 +98,17 @@ class AuditRegressions(unittest.TestCase):
   html=(pathlib.Path(__file__).resolve().parent.parent/'index.html').read_text(encoding='utf-8')
   for gone in ['before condemning the compressor','before condemning the module','Check each item in order','replace the sensor only','the connector issue can\'t be isolated','sits on the indoor coil drain pan']:self.assertNotIn(gone,html,gone)
   for want in ['Check TXV bulb installation (size, location and contact)'.lower(),'relace both the sensor [printed this way in the manual','Check system pressures and lines for any leaks. Re-Check HVAC performance after addressing any issues.']:self.assertIn(want.lower(),html.lower(),want)
+ def test_heat_pump_cooling_check_says_undercharged_or_overcharged_with_action(self):
+  # Daikin: if subcooling is low, add charge; if high, remove charge (3P761829-1B p.31, 3P679063-5L p.26, 3P731493-1, IOD-4047A p.11)
+  for ref,model,tons,ls,lt,want in [('410','DZ6VSA','3.0',105,93,'UNDERCHARGED'),('410','DZ6VSA','3.0',105,88,'OVERCHARGED'),('32','DH4SE','3',105,93,'OVERCHARGED'),('32','DH4SE','3',105,100,'UNDERCHARGED')]:
+   self.charge(ref,model,tons);self.field('q-ls',ls);self.field('q-lt',lt);out=self.g.locator('#q-out').inner_text();self.assertIn(want,out,model);self.assertIn('What to do',out)
+ def test_fit_r32_gives_an_answer_before_test_or_full_is_picked(self):
+  self.charge('32','DH6VS','3');self.field('q-ls',105);self.field('q-lt',100);out=self.g.locator('#q-out').inner_text()
+  self.assertIn('UNDERCHARGED',out);self.assertIn('TEST',out);self.assertIn('FULL',out);self.assertNotIn('Select the manufacturer cooling procedure',out)
+ def test_heat_pump_heating_mode_points_to_cooling_check_and_switch_button_works(self):
+  self.charge('32','DH6VS','3');self.field('q-operation','heat','change');out=self.g.locator('#q-out').inner_text()
+  self.assertIn('Switch to Cooling',out);self.assertIn('line set weigh-in',out.lower());self.assertNotIn('remove refrigerant',out)
+  self.g.locator('#q-out .calc-switch').click();self.assertEqual(self.g.locator('#q-operation').input_value(),'cool')
+ def test_fit_r32_test_and_full_that_disagree_ask_which_procedure(self):
+  self.charge('32','DH6VS','3');self.field('q-ls',105);self.field('q-lt',93);out=self.g.locator('#q-out').inner_text()
+  self.assertIn('pick the one you are running',out);self.assertIn('TEST',out);self.assertIn('FULL',out)
