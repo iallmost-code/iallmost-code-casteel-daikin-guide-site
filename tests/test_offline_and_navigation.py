@@ -32,7 +32,8 @@ class OfficeFlows(unittest.TestCase):
   for width in [800,1024,1440,1920]:
    self.g.set_viewport_size({'width':width,'height':1000})
    for label in self.g.locator('aside [data-page]').all():
-    if width<=900:self.g.locator('#menu-open').click()
+    if width<=900:
+     self.g.locator('#menu-open').click();self.g.locator('aside [data-page=start]').wait_for(state='visible')
     if not label.is_visible():continue
     dest='page-'+label.get_attribute('data-page');label.click()
     if dest in ('page-start','page-wiring'):
@@ -139,6 +140,29 @@ class OfficeFlows(unittest.TestCase):
   g.set_viewport_size({'width':1440,'height':1000})
   self.assertFalse(g.locator('#menu-open').is_visible())
   self.assertTrue(g.locator('aside [data-page=start]').is_visible())
+
+ def test_charge_readings_copy_to_the_diagnostic_form(self):
+  g=self.g
+  def box(name):
+   return g.locator('#diagnostic section').nth(2).locator('label',has_text=name).locator('input')
+  g.locator('aside [data-page=charge]').click()
+  self.assertTrue(g.locator('#q-to-form').is_hidden())
+  g.locator('#q-ref [data-r="32"]').click();g.select_option('#q-unit','DH7TC');g.select_option('#q-operation','cool')
+  for i,v in [('q-od','85'),('q-lp','360'),('q-lt','100'),('q-sp','140'),('q-st','65')]:g.fill('#'+i,v)
+  g.locator('#q-to-form').click()
+  self.assertTrue(g.locator('#diagnostic').is_visible())
+  expected={'Suction pressure':'140 psig','Liquid pressure':'360 psig','Ambient temp':'85 °F','Target subcool':'6 ± 1 °F','Target SH':'16 ± 1 °F','Actual subcool':'7 °F','Actual SH':'17 °F','VSAT':'48 °F','LSAT':'107 °F'}
+  for name,value in expected.items():self.assertEqual(box(name).input_value(),value,name)
+  box('Compressor amps').fill('9.1')
+  g.locator('aside [data-page=charge]').click();g.fill('#q-lt','90')
+  g.once('dialog',lambda d:d.dismiss());g.locator('#q-to-form').click()
+  self.assertTrue(g.locator('#diagnostic').is_hidden())
+  g.locator('#open-report').click()
+  self.assertEqual(box('Actual subcool').input_value(),'7 °F')
+  g.locator('aside [data-page=charge]').click();g.fill('#q-lp','');g.fill('#q-lt','')
+  g.once('dialog',lambda d:d.accept());g.locator('#q-to-form').click()
+  for name in ['Liquid pressure','LSAT','Actual subcool']:self.assertEqual(box(name).input_value(),'',name)
+  self.assertEqual(box('Compressor amps').input_value(),'9.1')
 
  def test_diagnostic_form_offline_and_reload(self):
   g=self.g

@@ -6371,6 +6371,7 @@ html body main#field-content.shell .calc-mode button.on{background:linear-gradie
  '</fieldset>'+
  '<div id="q-heating-measurement" class="calc-note" hidden><label class="heating-confirm"><input id="q-heating-location" type="checkbox">I confirmed the true suction measurement location in this unit’s manual, and the unit is in steady heating operation, not defrost.</label><p>DH4SE / DH5SE / DH7TC: use the true suction access port and the suction line 4–6 inches from the compressor. The large hot vapor line is not a suction-temperature measurement in heating.</p></div>'+
  '<div class="calc-out" id="q-out" aria-live="polite"></div>'+
+ '<button type="button" class="calc-switch" id="q-to-form" hidden>Copy readings to Diagnostic Form</button><div class="q-hint" id="q-to-form-msg" aria-live="polite"></div>'+
  '<details class="calc-more" id="q-line"><summary>Line set charge (weigh-in)</summary><div class="calc-two" id="q-line-in"></div><div class="calc-out" id="q-line-out" aria-live="polite"></div></details>'+
  '<details class="calc-more"><summary>How to take the readings (from the manuals)</summary><div class="calc-note" id="q-rules"></div></details>';
  var REF='410';
@@ -6504,6 +6505,7 @@ src:'IOD-4061C p. 9',suc:[[50,1],[52,2],[54,4],[56,5],[58,6],[60,8],[62,9],[64,1
   if(refs.length>1)lines.push('Daikin’s page prints two different heating superheat values. Both are shown; check the unit’s own manual and nameplate.');
   if(u==='DH7TC')lines.push('IOD-4056B p.11: &ldquo;For the best result, adjust the OD TXV to 5°F +/- 1°F superheat and subcool below 40° F at 4-6” from the compressor.&rdquo;');
   lines.push('Measure pressure at the <strong>true suction access port</strong> and pipe temperature on the suction line <strong>4–6 inches from the compressor</strong>.','The large outdoor vapor line may carry hot discharge gas in heating. Do not treat its temperature as compressor suction temperature.','<a href="'+url+'" target="_blank" rel="noopener">Open manufacturer heating instructions — '+doc+' p.11</a>');
+  if(refs.length===1)TARGET.sh=plusMinus(refs[0].v,1);
   if(!$('q-heating-location').checked){show(out,'info','Heating: confirm the true suction measurement location',lines.concat(['Confirm the measurement location before a heating-superheat comparison is displayed. The cooling liquid-side inputs are disabled.']));return;}
   if(sh===null){show(out,'info','Heating: enter true suction readings',lines.concat(['Enter true suction pressure (or its saturation temperature) and the compressor suction-line temperature.']));return;}
   var states=refs.map(function(r){return sh<r.v-1?'below reference':sh>r.v+1?'above reference':'within reference';});
@@ -6527,7 +6529,33 @@ src:'IOD-4061C p. 9',suc:[[50,1],[52,2],[54,4],[56,5],[58,6],[60,8],[62,9],[64,1
   rules();
  }
 
+ /* ---------- copy to Diagnostic Form ---------- */
+ var TARGET={};
+ function plusMinus(v,tol){return f1(v)+' \u00b1 '+f1(tol)+' \u00b0F';}
  function check(){
+  TARGET={};$('q-to-form-msg').textContent='';
+  runCheck();
+  $('q-to-form').hidden=!['q-od','q-sp','q-ss','q-st','q-lp','q-ls','q-lt','q-hsuc'].some(function(id){return $(id).value!=='';});
+ }
+ function copyToForm(){
+  var heat=$('q-operation').value==='heat',chart=heat&&!!heatChart();
+  if(!$('q-operation').value){$('q-to-form-msg').textContent='Select heating or cooling first.';return;}
+  if(!$('q-heating-measurement').hidden&&!$('q-heating-location').checked){$('q-to-form-msg').textContent='Confirm the true suction measurement location first.';return;}
+  function unit(v,u){return v===null?'':f1(v)+' '+u;}
+  var ls=heat?null:liquidSat(),lt=num($('q-lt').value),ss=chart?null:suctionSat(),st=num($('q-st').value),len=$('q-len');
+  document.dispatchEvent(new CustomEvent('daikin-charge',{detail:{
+   'Suction pressure':unit(num($(chart?'q-hsuc':'q-sp').value),'psig'),
+   'Liquid pressure':unit(heat?null:num($('q-lp').value),'psig'),
+   'VSAT':unit(ss,'\u00b0F'),'LSAT':unit(ls,'\u00b0F'),
+   'Ambient temp':unit(num($('q-od').value),'\u00b0F'),
+   'Target subcool':TARGET.sc||'',
+   'Actual subcool':unit(ls!==null&&lt!==null?ls-lt:null,'\u00b0F'),
+   'Target SH':TARGET.sh||'',
+   'Actual SH':unit(ss!==null&&st!==null?st-ss:null,'\u00b0F'),
+   'Line set length':len?unit(num(len.value),'ft'):''
+  }}));
+ }
+ function runCheck(){
   hint();syncOperation();
   var out=$('q-out'),u=$('q-unit').value,t=$('q-tons').value,od=num($('q-od').value);
   var ls=liquidSat(),lt=num($('q-lt').value),ss=suctionSat(),st=num($('q-st').value);
@@ -6554,6 +6582,8 @@ src:'IOD-4061C p. 9',suc:[[50,1],[52,2],[54,4],[56,5],[58,6],[60,8],[62,9],[64,1
    var tsc=num($('q-tsc').value),tsh=num($('q-tsh').value),tol=num($('q-tol').value);if(tol===null)tol=1;
    if(tol<0||(tsc!==null&&tsc<0)||(tsh!==null&&tsh<0)){show(out,'warn','Check the target and tolerance',['Targets and tolerance must be zero or greater. Confirm the exact unit manual.']);return;}
    var res=[];
+   if(tsc!==null)TARGET.sc=plusMinus(tsc,tol);
+   if(tsh!==null)TARGET.sh=plusMinus(tsh,tol);
    if(tsc!==null&&sc!==null){var b1=band(sc,tsc-tol,tsc+tol);res.push(b1);lines.push('Subcooling target you entered: '+f1(tsc)+' &plusmn; '+f1(tol)+' &rarr; <b>'+b1+'</b>');}
    if(tsh!==null&&sh!==null){var b2=band(sh,tsh-tol,tsh+tol);lines.push('Superheat target you entered: '+f1(tsh)+' &plusmn; '+f1(tol)+' &rarr; <b>'+b2+'</b>');lines.push('TXV superheat is a reference only; use measured subcooling and the manual’s subcooling target for charge comparison.');}
    lines.push('The targets for this system are not in this guide; they come from what you typed.');
@@ -6564,6 +6594,7 @@ src:'IOD-4061C p. 9',suc:[[50,1],[52,2],[54,4],[56,5],[58,6],[60,8],[62,9],[64,1
    if(od<65||od>105){show(out,'warn','Outdoor '+f1(od)+' &deg;F: weigh in the charge',lines.concat(['The manual says the subcooling target only applies at 65 to 105 &deg;F outdoor. Use the line set weigh-in below.']));return;}
    var key=num(t).toFixed(1),tg=u==='DZ6VSAE'?D.r410.ec[key]:(D.r410.sub[key]||{})[u];
    if(tg===null||tg===undefined){show(out,'warn','No target subcooling printed for '+esc(u)+' '+key+' ton',lines.concat(['Do not guess. Check the nameplate and manual.']));return;}
+   TARGET.sc=plusMinus(Number(tg),1);
    if(sc===null){show(out,'info','Target subcooling: '+tg+' &plusmn; 1 &deg;F',lines.concat(['Enter the liquid pressure (or liquid saturation) and the liquid line temp.']));return;}
    var b=band(sc,tg-1,tg+1);lines.push('Target subcooling for '+esc(u.replace('E',' Enhanced'))+' '+key+' ton: <b>'+tg+' &plusmn; 1 &deg;F</b>');
    if(key==='3.0'&&u==='DX6VSA')lines.push('3.0 ton: the table shows 13 for DX6VSA but 15 for DX6VSS and DZ6VSA. Check the model prefix on the unit.');
@@ -6589,6 +6620,7 @@ src:'IOD-4061C p. 9',suc:[[50,1],[52,2],[54,4],[56,5],[58,6],[60,8],[62,9],[64,1
    }
    if(typeof g==='number'&&procedure!=='test'){show(out,'warn','No full-capacity target connected for this model',lines.concat(['Use the exact manufacturer procedure. Do not transfer the charge verification test target to full-capacity charging.']));return;}
    var target=typeof g==='number'?g:g[procedure==='test'?1:2],st2=[band(sc,target-1,target+1)];
+   TARGET.sc=plusMinus(target,1);
    lines.push((procedure==='test'?'Charge verification test (TEST)':'Full-capacity charging table (FULL)')+': <b>'+target+' &plusmn; 1 &deg;F</b> &rarr; '+st2[0]);
    if(typeof g!=='number'){
     if(g[3])lines.push(g[3]);
@@ -6602,6 +6634,7 @@ src:'IOD-4061C p. 9',suc:[[50,1],[52,2],[54,4],[56,5],[58,6],[60,8],[62,9],[64,1
    var tc=TC[u],tsc=tc.sc(parseFloat(t)),link='<a href="'+tc.url+'" target="_blank" rel="noopener">'+tc.id+' '+tc.pages+'</a>'+tc.copy+'.';
    if(od<60){show(out,'warn','Outdoor '+f1(od)+' &deg;F is below 60 &deg;F',lines.concat(['The manual says outdoor temperature must be 60 &deg;F or higher. Charge on LOW stage.',link]));return;}
    var scb=sc===null?null:band(sc,tsc-1,tsc+1),shb=sh===null?null:band(sh,tc.sh-1,tc.sh+1);
+   TARGET.sc=plusMinus(tsc,1);TARGET.sh=plusMinus(tc.sh,1);
    lines.push('<b>Run LOW stage cooling</b> 10 minutes before reading.');
    lines.push('Subcooling target: <b>'+tsc+' &plusmn; 1 &deg;F</b>'+(scb?' &rarr; '+scb:''));
    lines.push('Superheat at the compressor (adjustable TXV): <b>'+tc.sh+' &plusmn; 1 &deg;F</b>'+(shb?' &rarr; <b>'+shb+'</b>':''));
@@ -6627,6 +6660,8 @@ src:'IOD-4061C p. 9',suc:[[50,1],[52,2],[54,4],[56,5],[58,6],[60,8],[62,9],[64,1
    else if(u==='DH4SE'&&SH4[t]!==undefined)shl={lo:SH4[t]-1,hi:SH4[t]+1,l:'Printed cooling superheat at the compressor, '+t+' ton: '+SH4[t]+' &plusmn; 1 &deg;F (IOD-4047A p. 11'+(t==='3'?'; the older IOD-4047 printed 16':'')+')'};
    else if(u==='DH5SE'&&tn>=5)shl={lo:15,hi:17,l:'Two-stage 5-ton, low stage cooling superheat: 16 &plusmn; 1 &deg;F (IOD-4064A p. 11)'};
    else if(u==='DH5SE'&&SH5[t]!==undefined)shl={lo:SH5[t]-1,hi:SH5[t]+1,l:'Printed cooling superheat at the compressor, '+t+' ton: '+SH5[t]+' &plusmn; 1 &deg;F (IOD-4064A p. 11)'};
+   TARGET.sc=sct[0].lo+' to '+sct[0].hi+' \u00b0F';
+   if(shl)TARGET.sh=shl.lo+' to '+shl.hi+' \u00b0F';
    if(shl&&sh!==null)lines.push(shl.l+' &rarr; <b>'+band(sh,shl.lo,shl.hi)+'</b>. Superheat is set at the TXV; charge is judged by subcooling.');
    else if(shl)lines.push(shl.l+'. Enter suction pressure (or saturation) and suction line temp to check it.');
    lines.push('Charge by SUBCOOLING with a TXV indoor coil. Two-stage units: charge at LOW stage. Heat pumps: heating mode is charged by weight; make final adjustments in cooling.');
@@ -6765,6 +6800,8 @@ src:'IOD-4061C p. 9',suc:[[50,1],[52,2],[54,4],[56,5],[58,6],[60,8],[62,9],[64,1
  ['q-od','q-sp','q-ss','q-st','q-lp','q-ls','q-lt','q-tsc','q-tsh','q-tol','q-hret','q-hvap','q-hsuc'].forEach(function(id){$(id).addEventListener('input',check);});
  $('q-operation').addEventListener('change',function(){resetReadings();$('q-fit-procedure').value='';check();});
  $('q-heating-location').addEventListener('change',check);
+ $('q-to-form').addEventListener('click',copyToForm);
+ $('q-line').addEventListener('input',function(){$('q-to-form-msg').textContent='';});
  window.__chgcalc={ptSat:ptSat,satIn:satIn,r32pt:r32pt,r32Tab:r32Tab};
  fillUnits();
 })();
@@ -7253,6 +7290,8 @@ aside small{margin-top:18px}aside button{padding-block:9px}.head{margin-top:14px
  .report-row{grid-template-columns:1fr 1fr;gap:10px}
  .report-row label:first-child,.report-row label:nth-child(2):last-child{grid-column:1/-1}
  h1{font-size:30px}
+ .report-tools{position:static}
+ #diagnostic section{scroll-margin-top:60px}
 }
 @media print{
  .mbar,.scrim{display:none!important}
@@ -7424,6 +7463,21 @@ $('clear-report').onclick = () => {
   saveReport()
   reportInputs[0].focus()
 }
+// Readings copied from the Charging page. The charge boxes are replaced as a set
+// so numbers from two different checks are never mixed.
+document.addEventListener('daikin-charge', e => {
+  const box = name => reportInputs.find(input => fieldName(input) === 'Condenser / Heat Pump|' + name)
+  const {'Line set length': length, ...charge} = e.detail
+  const differs = Object.keys(charge).some(name => box(name).value && box(name).value !== charge[name])
+  if (differs && !confirm('The Diagnostic Form already has charge readings. Replace them with these?')) return
+  for (const name of Object.keys(charge)) box(name).value = charge[name]
+  if (length && !box('Line set length').value) box('Line set length').value = length
+  updatePaper()
+  saveReport()
+  $('open-report').onclick()
+  root.activeElement?.blur()
+  report.querySelectorAll('section')[2].scrollIntoView({block:'start',behavior:'instant'})
+})
 $('print-report').onclick = () => window.print()
 window.addEventListener('beforeprint', () => {
   if (!report.hidden) updatePaper()
