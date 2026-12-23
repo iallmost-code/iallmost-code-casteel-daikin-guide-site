@@ -32,6 +32,7 @@ class OfficeFlows(unittest.TestCase):
   for width in [800,1024,1440,1920]:
    self.g.set_viewport_size({'width':width,'height':1000})
    for label in self.g.locator('aside [data-page]').all():
+    if width<=900:self.g.locator('#menu-open').click()
     if not label.is_visible():continue
     dest='page-'+label.get_attribute('data-page');label.click()
     if dest in ('page-start','page-wiring'):
@@ -123,6 +124,21 @@ class OfficeFlows(unittest.TestCase):
   g.locator('#clear-report').click()
   self.assertTrue(fields.evaluate_all('els=>els.every(x=>!x.value)'))
   self.assertTrue(values.evaluate_all('els=>els.every(x=>!x.textContent)'))
+
+ def test_phone_and_tablet_layout_fits_and_menu_works(self):
+  g=self.g
+  for width in [320,390,810]:
+   g.set_viewport_size({'width':width,'height':800})
+   for page in ['fault','charge','models','catalog','wiring']:
+    g.locator('aside [data-page=start]').wait_for(state='hidden')
+    g.locator('#menu-open').click();g.locator('aside [data-page='+page+']').click()
+    self.assertLessEqual(g.evaluate('document.documentElement.scrollWidth'),width,(width,page))
+   g.locator('#menu-open').click();g.locator('#open-report').click()
+   self.assertTrue(g.locator('#diagnostic').is_visible())
+   self.assertLessEqual(g.evaluate('document.documentElement.scrollWidth'),width,(width,'report'))
+  g.set_viewport_size({'width':1440,'height':1000})
+  self.assertFalse(g.locator('#menu-open').is_visible())
+  self.assertTrue(g.locator('aside [data-page=start]').is_visible())
 
  def test_diagnostic_form_offline_and_reload(self):
   g=self.g
