@@ -7076,7 +7076,12 @@ html body#desk.lookup main#field-content.shell #sec-start > :is(#model-context,#
 html body#desk .guide-status{margin:0 auto 12px!important;max-width:1530px!important}
 html body#desk [data-model-page="page-ahri"]{display:none!important}
 }
-@media print{#deskhost{display:none}}
+@media print{
+ #deskhost{display:none}
+ html:has(body[data-diagnostic]),html body#desk[data-diagnostic]{padding:0!important;margin:0!important;background:white!important;min-width:0!important}
+ html body#desk[data-diagnostic]>:not(#deskhost),body#desk[data-diagnostic]::before,body#desk[data-diagnostic]::after{display:none!important}
+ html body#desk[data-diagnostic] #deskhost{display:block!important}
+}
 </style>
 <script>
 (()=>{
@@ -7164,9 +7169,66 @@ aside small{margin-top:18px}aside button{padding-block:9px}.head{margin-top:14px
 .tool{overflow:hidden}.tool>div:not(.ico){position:relative;z-index:1}.tool .water{position:absolute;right:-54px;bottom:-9px;width:210px;height:85px;color:var(--c);opacity:.14;pointer-events:none}.water svg{width:100%;height:100%}.tool:hover .water{opacity:.24}
 #inline{background:#0b1d32;border:1px solid #265373;border-radius:14px;padding:12px 20px;max-height:54vh;overflow:auto;margin-top:12px}#inline .line{min-height:42px}.tabs{gap:8px}.tabs button{font-size:13px;background:#091c30}
 @media(max-height:850px){aside button{padding-block:7px}aside small{margin-block:12px 6px}.brand{margin-bottom:12px}.tail{padding-top:16px}}
+#open-report{--c:#50d3ff}
+#diagnostic{scroll-margin-top:14px;--ice:#60d6ff}
+#diagnostic label{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:550;color:#c9def1;min-width:0}
+#diagnostic input{min-width:0;flex:1;padding:10px 12px;border-radius:7px;border:1px solid #31516c;background:#061728;color:white;font:500 14px Desk,sans-serif}
+#diagnostic input:focus{outline:2px solid var(--ice);outline-offset:1px}
+.report-head{background:linear-gradient(115deg,#102743,#07466c);border:1px solid #24618b;border-radius:14px 14px 0 0;padding:22px 24px}
+.report-head small{color:var(--ice)}
+.report-head h1{margin:6px 0 0;font-size:29px;letter-spacing:-.9px}
+.report-head label{width:32%}
+.report-tools,.report-actions,.report-jumps{display:flex;gap:6px;flex-wrap:wrap}
+.report-tools{position:sticky;top:0;z-index:1;background:#0e2339;border:1px solid #244760;padding:10px 12px;border-radius:0 0 12px 12px}
+.report-tools button{padding:9px 11px;font:550 13px Desk,sans-serif;color:#c8e1f7;border-radius:7px}
+.report-tools button:hover{background:#245076;color:white}
+#print-report{background:#0a76c6;color:white}
+.report-info{font-size:13px;color:#aec6dc;margin:15px 2px;line-height:1.5}
+#diagnostic section{scroll-margin-top:112px;background:#0d2035;border:1px solid #24435d;border-radius:12px;margin-bottom:18px;padding:0 20px 12px}
+#diagnostic h2{display:flex;align-items:center;gap:10px;color:var(--ice);font-size:17px;letter-spacing:-.3px;padding:17px 0}
+#diagnostic section:nth-of-type(1),.report-jumps button:nth-child(1){--ice:#69caff;--ink:#095891;--wash:#e0f2ff;--stripe:#1286ce}
+#diagnostic section:nth-of-type(2),.report-jumps button:nth-child(2){--ice:#53e2cd;--ink:#08625b;--wash:#def6f1;--stripe:#009988}
+#diagnostic section:nth-of-type(3),.report-jumps button:nth-child(3){--ice:#ffbf70;--ink:#8b480b;--wash:#fff0d7;--stripe:#e68419}
+#diagnostic h2::after{content:attr(data-number);margin-left:auto;font:700 12px Desk,sans-serif;letter-spacing:1px}
+@media screen{
+ .report-jumps button{color:var(--ice);background:color-mix(in srgb,var(--ice) 8%,transparent)}
+ .report-jumps button:hover{background:color-mix(in srgb,var(--ice) 19%,transparent)}
+ #diagnostic section{border-color:color-mix(in srgb,var(--ice) 30%,#10233a)}
+ #diagnostic h2{margin:0 -20px;padding:14px 18px;border-radius:11px 11px 0 0;border-left:4px solid var(--ice);background:linear-gradient(100deg,color-mix(in srgb,var(--ice) 15%,transparent),transparent)}
+ #diagnostic h2 svg{width:22px;height:22px}
+ #diagnostic .report-row:focus-within label:focus-within{color:var(--ice)}
+}
+.report-row{display:grid;grid-template-columns:2fr 1fr 1fr;gap:18px;border-top:1px solid #203b53;padding:9px 0}
+.report-row label:nth-child(2):last-child{grid-column:span 2}
+.paper-value{display:none}
+@media screen and (min-width:1351px){
+ .report-row label:first-child{display:grid!important;grid-template-columns:181px minmax(0,1fr)}
+ .report-row label:nth-child(2):last-child{display:grid!important;grid-template-columns:138px minmax(0,1fr)}
+}
+@media screen and (max-width:1350px){
+ .report-row label{flex-direction:column;align-items:stretch!important;gap:6px!important}
+ .report-tools button{font-size:12px;padding:8px}
+}
+@media print{
+ :host{color:#112e47;font:10pt Desk,Arial,sans-serif}
+ #diagnostic{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ aside,#inline,#view,dialog,.report-info,.report-tools,#diagnostic input{display:none!important}
+ #diagnostic section,.report-head{background:none;border:0;padding:0;margin:0}
+ .report-head{border-top:3pt solid #107bbd;border-radius:0;padding:9pt 0 3pt}
+ .report-head h1{font-size:20pt;margin-top:3pt;letter-spacing:-.7pt}
+ .report-head small{color:#10649a;font-size:7.5pt;letter-spacing:1pt}
+ #diagnostic .report-head label{width:39%;font-weight:700;background:#edf6fc;border:1pt solid #b8d2e3;padding:6pt 9pt 8pt;border-radius:4pt}
+ #diagnostic h2{font-size:11pt;line-height:1.2;color:var(--ink);background:var(--wash);padding:5pt 8pt;margin:8pt 0 2pt;border-left:4pt solid var(--stripe);border-radius:2pt;gap:6pt;break-after:avoid}
+ #diagnostic h2 svg{width:13pt;height:13pt;stroke-width:2}
+ #diagnostic h2::after{font-size:8pt}
+ .report-row{break-inside:avoid;gap:10pt;min-height:22pt;padding:3pt 2pt;border:0}
+ #diagnostic label{font:500 8.5pt Desk,Arial,sans-serif;gap:4pt;color:#193349;align-items:baseline}
+ .paper-value{display:block;flex:1;min-width:0;min-height:14pt;white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:.65pt solid #8299a8;color:#101820;font-weight:650}
+}
 </style>
-<aside><div class="brand"><div class="daikin"><i></i>DAIKIN</div><small>Service guide</small></div>${nav('start')}<small>Service tools</small>${primary.map(nav).join('')}<small>Reference</small>${nav('dip')}${nav('wiring')}${nav('catalog')}${nav('sources')}<small>Workspace</small><button data-mode="Saved">${I('bookmark')}Saved</button><button data-mode="Recent">${I('history')}Recent</button><button data-mode="Notes">${I("notebook-pen")}Call notes</button><div class="tail"><div style="margin-top:12px">Daikin · Goodman · Amana</div></div></aside>
+<aside><div class="brand"><div class="daikin"><i></i>DAIKIN</div><small>Service guide</small></div>${nav('start')}<small>Service tools</small>${primary.map(nav).join('')}<small>Reference</small>${nav('dip')}${nav('wiring')}${nav('catalog')}${nav('sources')}<small>Workspace</small><button id="open-report" aria-controls="diagnostic">${I('file-text')}Diagnostic Form</button><button data-mode="Saved">${I('bookmark')}Saved</button><button data-mode="Recent">${I('history')}Recent</button><button data-mode="Notes">${I("notebook-pen")}Call notes</button><div class="tail"><div style="margin-top:12px">Daikin · Goodman · Amana</div></div></aside>
 <div id="inline" hidden></div><div id="view"></div>
+<form id="diagnostic" autocomplete="off" hidden></form>
 <dialog id="modal"><div class="flex"><h2 id="title"></h2><button class="close" aria-label="Close" id="close">${I('x')}</button></div><input type="search" id="query" placeholder="Search a code, model or symptom…" autocomplete="off"><div id="list"></div><div id="notes"><textarea placeholder="Record the model, fault codes, readings and next steps…"></textarea><div class="flex"><p class="hint">Notes clear when you reload or close the guide.</p><button class="link" id="copy">${I('copy')}Copy notes</button></div></div></dialog>`
 const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
 function art(k){
@@ -7211,7 +7273,104 @@ if(k==='start')return
 const svg=art(k).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" opacity=".16" ').replaceAll('currentColor',tools[k][2])
 r.style.setProperty('--drawing','url("data:image/svg+xml,'+encodeURIComponent(svg)+'")')
 }
+// Keep one draft in this tab while the technician consults the other tools.
+// Each row mirrors the left and right columns of the System Status Report.
+const reportSections = [
+  ['System Information', 'layout-dashboard', [
+    ['Customer name', 'Zoning'],
+    ['System type', 'Supervisor'],
+    ['Issue start date', 'Current error']
+  ]],
+  ['Furnace / Air Handler', 'wind', [
+    ['Model', 'Serial'],
+    ['Blower setting', 'Amps', 'Volts'],
+    ['Current CFM', 'Number of zones'],
+    ['Static pressure', 'Supply temp', 'Return temp'],
+    ['Gas pressure in', 'Gas pressure out'],
+    ['Heat kit size', 'DIP switch settings'],
+    ['Supply duct sizes', 'Return duct sizes'],
+    ['Gas valve type', 'Inducer type'],
+    ['Inducer amps', 'Inducer volts'],
+    ['Heat kit amps', 'Filter']
+  ]],
+  ['Condenser / Heat Pump', 'fan', [
+    ['Model', 'Serial'],
+    ['Compressor amps', 'Compressor volts'],
+    ['Fan amps', 'Fan volts'],
+    ['Capacitor size and reading', 'Coil clean?'],
+    ['Suction pressure', 'Liquid pressure'],
+    ['VSAT', 'LSAT'],
+    ['Ambient temp', 'Line set length'],
+    ['Target subcool', 'Actual subcool'],
+    ['Target SH', 'Actual SH'],
+    ['Compressor meg', 'Compressor OHM']
+  ]]
+]
+function reportField(label) {
+  return `<label>${label}<input type="text" autocomplete="off"><span class="paper-value" aria-hidden="true"></span></label>`
+}
+const report = $('diagnostic')
+report.innerHTML = `
+  <div class="report-head flex">
+    <div><small>Casteel &nbsp; / &nbsp; System Status Report</small><h1>Diagnostic Form</h1></div>
+    ${reportField('Job #')}
+  </div>
+  <div class="report-tools flex">
+    <div class="report-jumps">
+      ${reportSections.map(([title], i) => `<button type="button" data-jump="${i}">${title}</button>`).join('')}
+    </div>
+    <div class="report-actions">
+      <button type="button" id="clear-report">Clear form</button>
+      <button type="button" id="print-report">${I('file-text')}Print / Save PDF</button>
+    </div>
+  </div>
+  <p class="report-info">Include units with your readings. Entries stay here as you switch tools. Print or save before reloading or closing this tab.</p>
+  ${reportSections.map(([title, icon, fields], i) => `
+    <section aria-labelledby="report-title-${i}">
+      <h2 id="report-title-${i}" data-number="0${i+1}">${I(icon)}${title}</h2>
+      ${fields.map(row => `<div class="report-row">${row.map(reportField).join('')}</div>`).join('')}
+    </section>`).join('')}`
+const reportInputs = [...report.querySelectorAll('input')]
+function updatePaper() {
+  for (const input of reportInputs) input.nextElementSibling.textContent = input.value
+}
+report.addEventListener('submit', e => e.preventDefault())
+report.addEventListener('input', e => {
+  e.target.nextElementSibling.textContent = e.target.value
+})
+report.addEventListener('click', e => {
+  const jump = e.target.closest('[data-jump]')
+  if (!jump) return
+  const section = report.querySelectorAll('section')[jump.dataset.jump]
+  section.scrollIntoView({block:'start'})
+  section.querySelector('input').focus({preventScroll:true})
+})
+$('clear-report').onclick = () => {
+  if (reportInputs.some(input => input.value) && !confirm('Clear all entries in this diagnostic form?')) return
+  report.reset()
+  updatePaper()
+  reportInputs[0].focus()
+}
+$('print-report').onclick = () => window.print()
+window.addEventListener('beforeprint', () => {
+  if (!report.hidden) updatePaper()
+})
+function showReport(visible) {
+  report.hidden = !visible
+  document.body.toggleAttribute('data-diagnostic', visible)
+  $('open-report').classList.toggle('on', visible)
+  $('open-report').setAttribute('aria-expanded', String(visible))
+}
+$('open-report').onclick = () => {
+  go('start')
+  $('view').hidden = true
+  root.querySelector('aside [data-page="start"]').classList.remove('on')
+  showReport(true)
+  report.scrollIntoView({block:'start',behavior:'instant'})
+  reportInputs.find(input => !input.value)?.focus({preventScroll:true})
+}
 function sync(){
+showReport(false)
 current=document.querySelector('.page-radio:checked').id.slice(5)
 if(!tools[current])return
 backdrop(current)
@@ -7301,6 +7460,10 @@ $('copy').onclick=async()=>{let area=root.querySelector('textarea');area.select(
 window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();e.stopImmediatePropagation();doc('global-search').focus();doc('global-search').select()}},true)
 const bar=doc('global-search')
 function inlineSearch(){
+if(!report.hidden){
+  showReport(false)
+  root.querySelector('aside [data-page="start"]').classList.add('on')
+}
 if(!['start','wiring'].includes(current))return
 const q=bar.value.trim()
 $('inline').hidden=!q;$('view').hidden=!!q
