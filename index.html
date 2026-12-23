@@ -6352,9 +6352,11 @@ html body main#field-content.shell .calc-mode button.on{background:linear-gradie
   function heatingCheck(out,u,sh){
   var method='Heating charge cannot be judged with the cooling subcooling target. Use this unit’s heating procedure and applicable nameplate / line-set charge data; no add/remove-charge verdict is made here.';
   if(u!=='OWN'&&!/^(DH|DZ)/.test(u)){show(out,'warn','AC-only outdoor unit selected',['This outdoor model does not provide heat-pump heating. Indoor electric strip heat does not change its outdoor charging procedure. Select the correct equipment and operating mode.']);return;}
+  if(REF==='32'&&u==='DH7TC'){show(out,'warn','No charging data in this guide for the DH7TC',[method,'No installation or service manual was found for it. Use the manual that ships with the unit.']);return;}
+  if(u==='OWN'){show(out,'info','Heating: no charge target &mdash; use the unit&rsquo;s manual',[method,'For a cooling check, switch Operating mode to Cooling and type in the subcooling target from the unit&rsquo;s manual.']);return;}
   if(REF!=='32'||(u!=='DH4SE'&&u!=='DH5SE')){
    var swBtn='<button type="button" class="calc-switch" onclick="var s=document.getElementById(\'q-operation\');s.value=\'cool\';s.dispatchEvent(new Event(\'change\',{bubbles:true}))">Switch to Cooling and get the charge answer</button>';
-   show(out,'info','Heating: Daikin prints no heating charge target for '+u+' &mdash; check the charge in Cooling',['<strong>To find out if this heat pump is over or undercharged:</strong> switch Operating mode to <strong>Cooling</strong>. The subcooling targets in this guide are Daikin&rsquo;s cooling-mode charge targets, and Cooling gives you a clear UNDERCHARGED / OVERCHARGED / OK answer.',swBtn,'In heating, charge by weight: use the <strong>line set weigh-in</strong> below (factory charge plus the line set adjustment), then make the final charge adjustment in the cooling cycle. Heating-mode readings are not used for an add/remove decision.']);return;}
+   show(out,'info','Heating: Daikin prints no heating charge target for '+u+' &mdash; check the charge in Cooling',['<strong>To find out if this heat pump is over or undercharged:</strong> run the unit in cooling and switch Operating mode to <strong>Cooling</strong>. The check needs outdoor temperature in range (Fit: 65 to 105 &deg;F; SE: 60 &deg;F or higher); colder than that, weigh in the charge. The subcooling targets in this guide are Daikin&rsquo;s cooling-mode charge targets, and Cooling gives you a clear UNDERCHARGED / OVERCHARGED / OK answer.',swBtn,'In heating, charge by weight: use the <strong>line set weigh-in</strong> below (factory charge plus the line set adjustment), then make the final charge adjustment in the cooling cycle. Heating-mode readings are not used for an add/remove decision.']);return;}
   var tn=parseFloat($('q-tons').value),doc,url,refs;
   if(u==='DH4SE'){doc='IOD-4047A';url='https://daikincomfort.com/docs/default-source/dh4se/im-iod-4047a.pdf#page=11';refs=[{v:8,l:'IOD-4047A p.11 lists heating superheat'}];}
   else{doc='IOD-4064A';url='https://daikincomfort.com/docs/default-source/dh5se/im-iod-4064a.pdf#page=11';
@@ -6396,7 +6398,7 @@ html body main#field-content.shell .calc-mode button.on{background:linear-gradie
   var lines=[];
   lines.push('Subcooling: <b>'+(sc===null?'&mdash;':f1(sc)+' &deg;F')+'</b>'+(sc===null?' (needs liquid saturation and liquid line temp)':' (liquid saturation '+f1(ls)+' minus liquid line '+f1(lt)+')'));
   lines.push('Superheat: <b>'+(sh===null?'&mdash;':f1(sh)+' &deg;F')+'</b>'+(sh===null?' (needs suction saturation and suction line temp)':' (suction line '+f1(st)+' minus suction saturation '+f1(ss)+')'));
-  if(od===null){show(out,'info','Enter the outdoor temperature',lines);return;}
+  if(od===null){show(out,'info','Enter the outdoor temperature to get the over / under answer',lines.concat(['The manual&rsquo;s subcooling check only applies in a set outdoor temperature range, so no answer is given without it.']));return;}
   var bad=[],gas=REF==='32'?'R-32':'R-410A',hp=REF==='410'?(u==='DZ6VSA'||u==='DZ6VSAE'||u==='OWN'):u.indexOf('DH')===0,tip=hp?' If the system is in heating, set Operating mode to Heating.':'';
   if(sc!==null&&sc<0)bad.push('Subcooling is below zero: the liquid line reads warmer than the liquid saturation. This can indicate an incorrect reading or a line that is not fully subcooled liquid. Check the liquid line probe, the liquid pressure, and that the gauges are set to '+gas+'.');
   if(sh!==null&&sh<0)bad.push('Superheat is below zero: the suction line reads colder than the suction saturation. Check the suction line probe and the suction pressure.');
@@ -6475,8 +6477,30 @@ html body main#field-content.shell .calc-mode button.on{background:linear-gradie
    else if(shl)lines.push(shl.l+'. Enter suction pressure (or saturation) and suction line temp to check it.');
    lines.push('Charge by SUBCOOLING with a TXV indoor coil. Two-stage units: charge at LOW stage. Heat pumps: heating mode is charged by weight; make final adjustments in cooling.');
    if(sc===null){show(out,'info','Enter the liquid saturation and liquid line temp',lines);return;}
-   return verdictOut(out,res2,lines);
+   return txvVerdict(out,res2,shl&&sh!==null?band(sh,shl.lo,shl.hi):null,lines,u.indexOf('DC')===0);
   }
+ }
+ function txvVerdict(out,res,shs,lines,acManual){
+  var scs=res.every(function(s){return s==='LOW';})?'LOW':res.every(function(s){return s==='HIGH';})?'HIGH':res.every(function(s){return s==='in range';})?'in range':null;
+  if(!scs){verdictOut(out,res,lines);return;}
+  var air='Before adjusting, confirm indoor airflow and static pressure are in tolerance, and let the readings settle between each adjustment.';
+  // only the AC manuals (IOD-4048B, IOD-4048C) print the non-adjustable TXV rule
+  var fixed=acManual?'Daikin: an indoor coil with a non-adjustable TXV is charged by subcooling only &mdash; then ':null;
+  function say(cls,title,what){show(out,cls,title,lines.concat(['<strong>What to do:</strong> '+what[0]],what.slice(1),[air]));}
+  if(scs==='in range'){
+   if(shs===null||shs==='in range')show(out,'ok','Subcooling within target &mdash; charge is OK for this check',lines.concat(['Nothing to add or remove.'+(shs===null?' Superheat not checked: enter the suction readings to check the TXV setting.':''),'Confirm indoor airflow and static pressure are in tolerance.']));
+   else show(out,'ok','Subcooling within target &mdash; charge is OK; superheat is '+shs,lines.concat(['<strong>What to do:</strong> do not add or remove charge for this. Superheat is set at the TXV: adjust it to the printed value, then recheck subcooling.','Confirm indoor airflow and static pressure are in tolerance.']));
+   return;
+  }
+  if(shs===null){
+   say('warn','Subcooling is '+scs+' &mdash; enter the suction readings before you '+(scs==='LOW'?'add':'remove')+' charge',
+    ['Daikin decides between charge and TXV adjustment from superheat too. Enter suction pressure (or saturation) and suction line temp.',(fixed?fixed+(scs==='LOW'?'low subcooling means add charge.':'high subcooling means remove charge.'):'')]);return;
+  }
+  if(scs==='LOW'&&shs==='LOW'){say('warn','Subcooling LOW and superheat LOW &mdash; adjust the TXV first, do not add charge yet',['Daikin: adjust the TXV to the printed superheat, then check subcooling.',(fixed?fixed+'add charge.':'')]);return;}
+  if(scs==='HIGH'&&shs==='HIGH'){say('warn','Subcooling HIGH and superheat HIGH &mdash; adjust the TXV first, do not remove charge yet',['Daikin: adjust the TXV to the printed superheat, then check subcooling.',(fixed?fixed+'remove charge.':'')]);return;}
+  if(scs==='LOW'){say('low','Subcooling below target &mdash; UNDERCHARGED: add refrigerant',['Daikin: add charge to raise subcooling to target, then check superheat.']);return;}
+  if(shs==='LOW'){say('high','Subcooling above target, superheat LOW &mdash; OVERCHARGED: adjust the TXV and remove refrigerant',['Daikin: adjust the TXV to the printed superheat and remove charge to lower subcooling to target.',(fixed?fixed+'remove charge.':'')]);return;}
+  say('high','Subcooling above target &mdash; OVERCHARGED: remove refrigerant',['Daikin: remove refrigerant to bring subcooling down to target, then check superheat.']);
  }
  function verdictOut(out,res,lines,addNote){
   var chk='Before adjusting, confirm indoor airflow and static pressure are in tolerance (Daikin requires this before charging), and let the readings settle between each adjustment.';
@@ -6574,7 +6598,7 @@ html body main#field-content.shell .calc-mode button.on{background:linear-gradie
  }
  $('q-ref').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;REF=b.getAttribute('data-r');[].forEach.call(this.children,function(x){x.classList.toggle('on',x===b);});['q-sp','q-ss','q-st','q-lp','q-ls','q-lt'].forEach(function(id){$(id).value='';});fillUnits();});
  $('q-unit').addEventListener('change',fillTons);$('q-tons').addEventListener('change',function(){resetReadings();$('q-fit-procedure').value='';buildLine();check();});
- $('q-fit-procedure').addEventListener('change',function(){resetReadings();check();});
+ $('q-fit-procedure').addEventListener('change',check);
  ['q-od','q-sp','q-ss','q-st','q-lp','q-ls','q-lt','q-tsc','q-tsh','q-tol'].forEach(function(id){$(id).addEventListener('input',check);});
  $('q-operation').addEventListener('change',function(){resetReadings();$('q-fit-procedure').value='';check();});
  $('q-heating-location').addEventListener('change',check);
