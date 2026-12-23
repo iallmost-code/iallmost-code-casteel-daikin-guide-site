@@ -7374,7 +7374,7 @@ report.innerHTML = `
       <button type="button" id="print-report">${I('file-text')}Print / Save PDF</button>
     </div>
   </div>
-  <p class="report-info">Include units with your readings. Entries stay here as you switch tools. Print or save before reloading or closing this tab.</p>
+  <p class="report-info">Include units with your readings. <span id="report-saved">Entries are saved on this device until you tap Clear form.</span></p>
   ${reportSections.map(([title, icon, fields], i) => `
     <section aria-labelledby="report-title-${i}">
       <h2 id="report-title-${i}" data-number="0${i+1}">${I(icon)}${title}</h2>
@@ -7385,8 +7385,30 @@ function updatePaper() {
   for (const input of reportInputs) input.nextElementSibling.textContent = input.value
 }
 report.addEventListener('submit', e => e.preventDefault())
+// The draft stays on this device so a phone that reloads the page does not lose it.
+const reportKey = 'daikin.report.v1'
+// Named by section and label, so added or moved fields do not shift saved entries.
+const fieldName = input => (input.closest('section')?.querySelector('h2').textContent.trim() || '') + '|' + input.parentNode.firstChild.textContent.trim()
+function saveReport() {
+  const entries = Object.fromEntries(reportInputs.filter(input => input.value).map(input => [fieldName(input), input.value]))
+  try {
+    if (Object.keys(entries).length) localStorage.setItem(reportKey, JSON.stringify(entries))
+    else localStorage.removeItem(reportKey)
+    $('report-saved').textContent = 'Entries are saved on this device until you tap Clear form.'
+  } catch {
+    $('report-saved').textContent = 'This browser is not saving entries. Print or save before closing this tab.'
+  }
+}
+try {
+  const entries = JSON.parse(localStorage.getItem(reportKey) || '{}')
+  for (const input of reportInputs) input.value = entries[fieldName(input)] || ''
+  updatePaper()
+} catch {
+  $('report-saved').textContent = 'This browser is not saving entries. Print or save before closing this tab.'
+}
 report.addEventListener('input', e => {
   e.target.nextElementSibling.textContent = e.target.value
+  saveReport()
 })
 report.addEventListener('click', e => {
   const jump = e.target.closest('[data-jump]')
@@ -7399,6 +7421,7 @@ $('clear-report').onclick = () => {
   if (reportInputs.some(input => input.value) && !confirm('Clear all entries in this diagnostic form?')) return
   report.reset()
   updatePaper()
+  saveReport()
   reportInputs[0].focus()
 }
 $('print-report').onclick = () => window.print()

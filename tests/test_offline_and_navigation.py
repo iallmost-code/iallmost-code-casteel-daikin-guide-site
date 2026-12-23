@@ -148,6 +148,22 @@ class OfficeFlows(unittest.TestCase):
   self.context.set_offline(True)
   g.reload()
   g.locator('#open-report').click()
-  self.assertEqual(g.locator('#diagnostic input').first.input_value(),'')
+  self.assertEqual(g.locator('#diagnostic input').first.input_value(),'sample job')
   g.locator('#diagnostic input').last.fill('2 Ω')
   self.assertEqual(g.locator('#diagnostic input').last.input_value(),'2 Ω')
+
+ def test_diagnostic_form_is_saved_until_cleared(self):
+  g=self.g
+  g.locator('#open-report').click()
+  fields=g.locator('#diagnostic input')
+  values=['field '+str(i) for i in range(49)]
+  for i,value in enumerate(values):fields.nth(i).fill(value)
+  g.reload();g.locator('#open-report').click()
+  self.assertEqual([fields.nth(i).input_value() for i in range(49)],values)
+  g.once('dialog',lambda d:d.dismiss());g.locator('#clear-report').click()
+  g.reload();g.locator('#open-report').click()
+  self.assertEqual(fields.first.input_value(),'field 0')
+  g.once('dialog',lambda d:d.accept());g.locator('#clear-report').click()
+  g.reload();g.locator('#open-report').click()
+  self.assertEqual([fields.nth(i).input_value() for i in range(49)],['']*49)
+  self.assertIsNone(g.evaluate("localStorage.getItem('daikin.report.v1')"))
