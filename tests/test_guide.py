@@ -90,7 +90,7 @@ class GuideTests(unittest.TestCase):
         self.navigate('page-dip')
         self.navigate('page-fault')
         self.assertEqual(self.page.locator('#global-search').input_value(), 'termination')
-        self.assertEqual(self.page.locator('#sec-fault-codes .section-search-count').inner_text(), '6 matches')  # the Goodman RS6612301 chart also mentions flue termination
+        self.assertEqual(self.page.locator('#sec-fault-codes .section-search-count').inner_text(), '7 matches')  # includes flue termination (RS6612301) and "Determination" (C-GN-OT-0092)
         self.page.locator('#sec-fault-codes .topic-tab').first.click()
         self.assertEqual(self.page.locator('#global-search').input_value(), '')
         self.assertEqual(self.page.locator('#sec-fault-codes .section-search').input_value(), '')
@@ -133,7 +133,7 @@ class GuideTests(unittest.TestCase):
         self.navigate('page-start')
         self.search('DX6VS')
         self.assertGreater(self.page.locator('#start-results .start-hit').count(), 0)
-        self.assertEqual(self.page.locator(".ref-card").count(), 151)
+        self.assertEqual(self.page.locator(".ref-card").count(), 155)
 
     def test_pc_pages_fit(self):
         for width in [1024, 1280, 1440, 1920]:
@@ -266,6 +266,14 @@ class GuideTests(unittest.TestCase):
         self.assertEqual(html.count('Check for wiring connections. Replace integrated control board<br><em>[Note, not in this manual: TSB C-GN-PT-0097'), 3)
         self.assertIn('connect an 18-24awg jumper wire from the unused 3/16&rdquo; QC <strong>TWIN</strong> connection', html)
         self.assertIn('The EEH error code will not affect system operations and should be ignored.', html)
+
+    def test_furnace_bulletin_cards_keep_daikin_wording(self):
+        for number, phrases in {'0077': ['not paired with an R-32 outdoor unit', 'should not be disabled'], '0078': ['F10 - Last 10 Faults', 'remove the low voltage wiring to the thermostat', '37 - 68 ohms'], '0092': ['230V ±10%', 'minimum 1 in. clearance'], '0094': ['4-pin connector', 'Do NOT field scrap']}.items():
+            card = self.page.locator('#tsb-c-gn-ot-' + number).text_content()
+            for text in phrases:
+                self.assertIn(text, card, number)
+        # The EAF test is the outdoor unit's refrigerant, not the indoor coil's
+        self.assertNotIn('indoor coil refrigerant', self.page.locator('#tsb-c-gn-ot-0077').text_content())
 
     def test_e30_service_bulletin_matches_daikin_text(self):
         html = (self.site / 'index.html').read_text(encoding='utf-8')

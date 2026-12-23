@@ -2921,6 +2921,88 @@ selectView(&#x27;r410a&#x27;);
 <section class="diag-group diag-static-group" data-group-title="Technical service bulletins" data-short="Service bulletins" data-topic="diag-bulletins">
   <div class="diag-group-header"><span class="diag-group-title">Technical service bulletins</span><span class="count"></span></div>
   <div class="diag-group-body">
+    <details class="ref-card amber" id="tsb-c-gn-ot-0077" data-search="TSB C-GN-OT-0077 EAF A2E A2L R-32 furnace control board leak detection">
+      <summary><span>TSB C-GN-OT-0077 REV1 · REVISION: Troubleshooting EAF Error Code</span></summary>
+      <div class="card-body">
+        <p><strong>Source:</strong> Daikin Comfort Technologies North America, Technical Services Department, dated October 12, 2026. <a href="https://www.gearypacific.com/ASSETS/DOCUMENTS/CMS/EN/Static_PDF/TSB/GasFurnaces/TSB%20C-GN-OT-0077%20REV1%20REVISION%20Troubleshooting%20EAF%20Error%20Code.pdf" target="_blank" rel="noopener">Bulletin PDF</a> (Daikin&rsquo;s bulletin, posted by a distributor). Passages below are in the bulletin&rsquo;s own wording; the PDF has the full bulletin and figures.</p>
+        <p>This REVISION 1 expands the message about the EAF error code and provides numerous reminders for technicians to address this error code.</p>
+        <p>NOTE: Before replacing the furnace control board, read this Technical Service Bulletin!</p>
+        <p>R-32 compliant furnaces are equipped with a control board that can shut off the gas heat and turn on the blower fan in the event of an R-32 refrigerant leak in the indoor evaporator coil. The R-32 function on the control board is ON by factory default and the R-32 related error codes are enabled. If the furnace is not paired with an R-32 outdoor unit, the R-32 function must be disabled (turned off).</p>
+        <p>Before replacing the furnace control board, confirm the R-32 function is properly chosen (“yes” to enable R-32 leak detection or “no” to disable this function for furnaces paired with an R-410A outdoor unit or furnace only). To disable the R-32 function enter the A2L Function Enabled menu and select “no”.</p>
+        <ol><li>Enter the A2L Function Enabled menu by pressing the left or right button until the LED displays “A2E”.</li><li>Press the center button and the LED will display the selected option (“yes” or “no”).</li><li>Press the left or right button to select “no” and press the center button to confirm the option.</li><li>Press the center button again to lock in the selection and exit “A2E”.</li></ol>
+        <p>NOTE: The R-32 function should not be disabled for furnaces paired with an R-32 outdoor unit.</p>
+      </div>
+    </details>
+    <details class="ref-card amber" id="tsb-c-gn-ot-0078" data-search="TSB C-GN-OT-0078 EEE EE5 EbL EbU 888 F02 F03 IdL furnace control board grounding">
+      <summary><span>TSB C-GN-OT-0078 REV1 · Before Replacing the Furnace Control Board: Troubleshooting Error Codes</span></summary>
+      <div class="card-body">
+        <p><strong>Source:</strong> Daikin Comfort Technologies North America, Technical Services Department, dated March 30, 2026. <a href="https://www.gearypacific.com/ASSETS/DOCUMENTS/CMS/EN/Static_PDF/TSB/GasFurnaces/2026%20REVISION%20Before%20Replacing%20the%20Furnace%20Control%20Board%20Troubleshooting%20Error%20Codes%20TSB%20C-GN-OT-0078%20REV1.pdf" target="_blank" rel="noopener">Bulletin PDF</a> (Daikin&rsquo;s bulletin, posted by a distributor). Passages below are in the bulletin&rsquo;s own wording; the PDF has the full bulletin and figures.</p>
+        <p>NOTE: Before replacing the furnace control board, read this Technical Service Bulletin!</p>
+        <p><strong>EEE Error Code: Internal Faults or IRQ (Interrupt ReQuest) Loss in integrated control board.</strong></p>
+        <p>Although it is possible that an “EEE” code is caused by a permanent hardware failure, this is very unlikely.</p>
+        <p>Possible Causes: Loose or damaged power wiring. Miswiring or problems with components such as the blower motor, pressure switches, limit switches, ignitor or gas valve. Poor ground wiring.</p>
+        <ol><li>Check for other error codes in the furnace’s control board history (F10 - Last 10 Faults).</li><li>Turn off the power to the furnace at the breaker for at least 3 minutes, then turn the power back on to the furnace (to see if the EEE code will reset).</li><li>Confirm the furnace has a 120-volt L1, neutral and ground wire from the breaker panel to the furnace. Inspect the field wiring for damage or loose connections.</li><li>Check internal furnace wiring for signs of overheating, damage or loose connections.</li><li>Trace power wiring and low voltage wiring to various components, looking for signs of damage or miswiring.</li><li>Use an ohmmeter to check the continuity of limit switches.</li><li>Inspect the ignitor for a cracked ceramic or loose wiring. Use an ohmmeter to measure resistance of the ignitor (at room temperature, ignitor should be 37 - 68 ohms).</li></ol>
+        <p><strong>EE5 Error Code: Open Fuse</strong></p>
+        <p>An EE5 error code typically means that the 3-amp fuse on the control board is blown or damaged. This code would also occur if the fuse was missing.</p>
+        <p>Possible Causes:</p>
+        <ul><li>The 24-volt wiring is shorted to ground or miswired.</li><li>Backside of the control board is touching the control mounting panel. This can happen if the control board is missing the standoff plugs.</li></ul>
+        <p>Troubleshooting Steps:</p>
+        <ol><li>Check wiring visually for signs of overheating, damaged insulation or loose connections.</li><li>Trace low voltage wiring from the transformer to the control board and from the control board to the limits, pressure switches, gas valve and other 24VAC components.</li><li>Use an ohmmeter to check the continuity of any suspected open wires.</li><li>If necessary, remove the low voltage wiring to the thermostat to determine if the short is in the field wiring or the thermostat.</li></ol>
+        <p>Corrective Actions:</p>
+        <ol><li>Locate and correct the shorted or miswired wiring.</li><li>Replace missing standoffs and ensure the backside of the control board is not touching metal.</li><li>Replace the fuse with a 3-amp automotive type fuse.</li><li>Operate the furnace in Heating and Cooling modes to verify the problem has been resolved.</li></ol>
+        <p><strong>EbL, &amp; EbU Error Codes:</strong></p>
+        <p>EbL: Circulator blower motor current after heat ON delay is lower than expected value. The most likely possibility is that the 120-volt L1 wire from the blower motor is not plugged into the CIRC-H connection on the furnace control board. Before replacing the furnace control board, verify the black 120-volt wire from the blower motor is connected to the CIRC-H connection instead of another 120-volt wire. Check for loose wiring, verify blower voltage, amps and proper heating fan speed setting.</p>
+        <p>EbU: Circulator blower motor current during inducer pre-purge is higher than expected value. The most likely possibility is that the circulator blower motor power wiring is reversed on the furnace control board. Before replacing the furnace control board, verify the black 115-volt wire from the blower motor is connected to the CIRC-H connection instead of the white neutral wire from the blower motor or another wire.</p>
+        <p>Furnace Grounding: If a furnace is not properly grounded, several different intermittent error codes may occur. A furnace can no longer be grounded to water lines (even copper water lines might not be earth grounded) and must not be grounded to gas piping (for obvious safety reasons). Metal conduit or the tiny strip of metal in BX cable should not be considered as a substitute for a copper ground wire from the breaker panel to the furnace. Junction boxes near the furnace and pigtails plugged into a receptacle should be checked for loose connections and the wiring should be on a dedicated circuit. The ground wire from the building’s breaker panel to the ground rod should also be checked to confirm the ground rod and ground wire are securely connected to earth ground. Before replacing a furnace control board, confirm the furnace and the building are properly grounded.</p>
+        <p>888: The display code “888” is NOT an error code. It is a startup check to verify that all digit segments are operational. Also, it is an indication that the control power has just been turned on, or that the control software has just reset itself after an error handling sequence is complete. Before replacing the furnace control board, review error code history and confirm that all error codes have been addressed.</p>
+        <p><strong>Switching between F02 &amp; F03:</strong></p>
+        <p>We have received a few reports of 9-speed furnaces changing the airflow display during gas heating operation. These reports say the LED display will switch back and forth between F02 and F03 and the fan speed will change as well. The most likely cause is the use of a “power stealing” thermostat - thermostat with no “C” common wire from the furnace to the thermostat. Replacing the power stealing thermostat with one that has a common connection and adding a common wire from the furnace to the thermostat should resolve this fan speed change.</p>
+      </div>
+    </details>
+    <details class="ref-card amber" id="tsb-c-gn-ot-0092" data-search="TSB C-GN-OT-0092 AMST 1300AA 1300BA blower not starting ECM motor relay 0130M00908">
+      <summary><span>TSB C-GN-OT-0092 · AMST**1300AA/BA Motor and 0130M00908 Relay Troubleshooting</span></summary>
+      <div class="card-body">
+        <p><strong>Source:</strong> Daikin Comfort Technologies North America, Technical Services Department, dated April 9, 2026. <a href="https://jswallacegroup.zendesk.com/hc/en-us/article_attachments/39662093199383" target="_blank" rel="noopener">Bulletin PDF</a> (Daikin&rsquo;s bulletin, posted by a distributor). Passages below are in the bulletin&rsquo;s own wording; the PDF has the full bulletin and figures.</p>
+        <p>(AMST**1300BA Uses a Nighthawk Mini RDS board, and the fan relay is built on the board)</p>
+        <p><strong>Field Symptoms Covered by This Bulletin</strong></p>
+        <ul><li>Blower does not start on a heating, cooling, or fan-only call.</li><li>ECM motor receives correct line voltage but does not run.</li></ul>
+        <p>This procedure must be followed in sequence. Skipping steps may result in incorrect diagnosis.</p>
+        <p><strong>STEP 1 – Verify Line Voltage to ECM Motor</strong></p>
+        <p>Measure between terminal L and terminal N at the motor’s line-voltage connector.</p>
+        <ul><li>If 230V ±10% is present: → Proceed to Step 2</li><li>If 230V is NOT present: → Inspect line-voltage circuit for loose connections, open breakers, or miswiring → Correct the issue and re-test → Do not replace motor or relay.</li></ul>
+        <p><strong>STEP 2 – Verify 24V Control Voltage to Active Speed Tap</strong></p>
+        <p>Measure between terminal C and the active speed terminal 1–5.</p>
+        <ul><li>If 24V is present: → ECM is receiving proper control signal → Proceed to Step 5</li><li>If 24V is NOT present: (AMST**1300AA) → Control voltage is not reaching the motor → Proceed to Step 3</li><li>If AMST**1300BA go to Step 4.</li></ul>
+        <p><strong>STEP 3 – Verify Relay Coil Voltage #0130M00908 (AMST**1300AA)</strong></p>
+        <p>Measure between relay coil terminals #1 and #0.</p>
+        <ul><li>If 24V is present: Relay is being commanded ON → Proceed to Step 4</li><li>If 24V is NOT present: → Verify:</li></ul>
+        <ul><li>Thermostat is calling correctly.</li><li>Transformer outputs 24V between R and C → Correct issues found → If thermostat and transformer are functioning and coil still never energizes: Do NOT replace the relay or motor – the issue is in controls.</li></ul>
+        <p><strong>STEP 4 – Verify Relay Output to Motor Speed Tap</strong></p>
+        <p>Measure between transformer C and the relay’s purple output lead (24-V output to motor).</p>
+        <ul><li>If 24V is present: → Relay output is normal → Proceed to Step 5</li><li>If 24V is NOT present: → Relay is not passing the 24-V control signal → Replace the relay → After replacement, return to Step 2 to confirm proper operation.</li></ul>
+        <p><strong>STEP 5 – Final Motor Determination</strong></p>
+        <p>This step is reached ONLY after verifying:</p>
+        <ul><li>230-V line power is present (Step 1)</li><li>Correct 24-V control voltage is reaching the motor (Steps 2–4)</li></ul>
+        <p>If motor has:</p>
+        <ul><li>Correct 230V</li><li>Correct 24V signal</li><li>Correct relay output</li></ul>
+        <p>But does not run.</p>
+        <p>➜ Motor has failed — Replace the ECM motor.</p>
+        <p><strong>Relocation (AMST**1300AA Only)</strong></p>
+        <p>Reason: Prevent condensation from dripping onto relay, causing corrosion and intermittent 24-V signal failures.</p>
+        <ol><li>Disconnect power to the air handler.</li><li>Label and remove all wires from relay P/N 0130M00908.</li><li>Remove existing relay.</li><li>If installed on the original PCB plate, remove relay and bracket shown in (Figure 3.)</li><li>Mount relay on the blower deck behind the low-voltage terminal strip (Figure 4).</li><li>Reconnect all wires to identical terminal designations.</li><li>Restore power.</li><li>Initiate call for fan (G) and verify proper blower operation.</li></ol>
+        <p>For the mounting step, the bulletin adds:</p>
+        <ul><li>Ensure relay is mounted upright, with terminals facing upward.</li><li>Maintain minimum 1 in. clearance from blower wheel and wiring harness.</li></ul>
+      </div>
+    </details>
+    <details class="ref-card amber" id="tsb-c-gn-ot-0094" data-search="TSB C-GN-OT-0094 PCBBF140S replacement control board wrong connector inducer ignitor 2535">
+      <summary><span>TSB C-GN-OT-0094 · PCBBF140S Supplier Error</span></summary>
+      <div class="card-body">
+        <p><strong>Source:</strong> Daikin Comfort Technologies North America, Technical Services Department, dated April 10, 2026. <a href="https://jswallacegroup.zendesk.com/hc/en-us/article_attachments/39662170957975" target="_blank" rel="noopener">Bulletin PDF</a> (Daikin&rsquo;s bulletin, posted by a distributor). Passages below are in the bulletin&rsquo;s own wording; the PDF has the full bulletin and figures.</p>
+        <p>This is an important Technical Service Bulletin to inform our customers of a supplier issue on the PCBBF140S replacement control boards. A supplier error has been identified on certain PCBBF140S replacement control boards. The inducer and ignitor 120V L1 connections were installed with an incorrect 4-pin connector instead of the correct 2-pin connector. The left image below shows the incorrect 4-pin connector, the middle image shows the potentially affected 2535 date code on the box (other date codes may also be affected), and the right image shows the correct 2-pin connector.</p>
+        <p>Distributors should inspect all PCBBF140S inventory for the incorrect 4-pin connector. For any affected boards, photograph each one and send the photos along with a complete list of affected boards to Daikin Order Services.</p>
+        <p>Once Daikin Order Services has received the photos and confirmed the quantity of incorrect boards, a credit will be issued, and distributors will be authorized to field scrap the affected boards. Do NOT field scrap any boards until receiving authorization from Daikin Order Services. To receive replacement parts, place an order directly with Daikin Order Services.</p>
+      </div>
+    </details>
     <details class="ref-card amber" id="tsb-c-gn-sp-0095" data-search="TSB C-GN-SP-0095 E30 Daikin FIT Amana S-Series Goodman SD inverter outdoor PCB voltage brownout power interruption 2545135 2573265 2559717 2573266">
       <summary><span>TSB C-GN-SP-0095 · Repeat E30 after power disturbances</span></summary>
       <div class="card-body">
