@@ -108,7 +108,8 @@ class AuditRegressions(unittest.TestCase):
   self.charge('32','DH6VS','3');self.field('q-ls',105);self.field('q-lt',100);out=self.g.locator('#q-out').inner_text()
   self.assertIn('UNDERCHARGED',out);self.assertIn('TEST',out);self.assertIn('FULL',out);self.assertNotIn('Select the manufacturer cooling procedure',out)
  def test_heat_pump_heating_mode_points_to_cooling_check_and_switch_button_works(self):
-  self.charge('32','DH6VS','3');self.field('q-operation','heat','change');out=self.g.locator('#q-out').inner_text()
+  self.charge('32','DH4SE','3');self.field('q-operation','heat','change')
+  self.charge('410','DZ6VSA','3.0');self.field('q-operation','heat','change');out=self.g.locator('#q-out').inner_text()
   self.assertIn('Switch to Cooling',out);self.assertIn('line set weigh-in',out.lower());self.assertNotIn('remove refrigerant',out)
   self.g.locator('#q-out .calc-switch').click();self.assertEqual(self.g.locator('#q-operation').input_value(),'cool')
  def test_fit_r32_test_and_full_that_disagree_ask_which_procedure(self):
@@ -119,3 +120,22 @@ class AuditRegressions(unittest.TestCase):
   self.assertEqual(self.g.locator('#q-ls').input_value(),'105');self.assertEqual(self.g.locator('#q-lt').input_value(),'93')
   self.assertIn('OVERCHARGED',self.g.locator('#q-out').inner_text())
   self.field('q-fit-procedure','full','change');self.assertIn('UNDERCHARGED',self.g.locator('#q-out').inner_text())
+ def heat(self,model,tons,od,ret,vap=None,suc=None):
+  self.charge('32',model,tons);self.field('q-operation','heat','change');self.field('q-od',od);self.field('q-hret',ret)
+  if vap is not None:self.field('q-hvap',vap)
+  if suc is not None:self.field('q-hsuc',suc)
+  return self.g.locator('#q-out').inner_text()
+ def test_heating_chart_values_match_printed_pages(self):
+  # SS-DH7VS-R32 "Heating Charging": DH7VSA2410A* 17F/70F = 308/56; DH7VSA3610A* 35F/65F = 342/71
+  for model,tons,od,ret,vap,suc in [('DH7VS','2',17,70,308,56),('DH7VS','3',35,65,342,71),('DH6VS','1.5',17,61,297,58),('DH9VS','2',17,70,339,59)]:
+   out=self.heat(model,tons,od,ret,vap,suc);self.assertIn('match Daikin',out,model);self.assertIn(str(vap)+' psig',out,model);self.assertIn(str(suc)+' psig',out,model)
+ def test_heating_tolerances_are_20_and_5_psig(self):
+  for vap,suc,ok in [(328,61,True),(288,51,True),(329,56,False),(287,56,False),(308,62,False),(308,50,False)]:
+   out=self.heat('DH7VS','2',17,70,vap,suc);self.assertEqual('do NOT match' not in out,ok,(vap,suc));self.assertNotIn('UNDERCHARGED',out)
+ def test_heating_between_points_and_outside_chart(self):
+  self.assertIn('between chart points',self.heat('DH7VS','2',18,70,310,58))
+  self.assertIn('weigh in',self.heat('DH7VS','2',10,70,300,56).lower())
+  self.assertNotIn('match Daikin',self.heat('DH7VS','2',17,70,308))
+ def test_no_mode_selected_offers_cooling_and_heating_buttons(self):
+  self.charge('32','DH6VS','3');self.field('q-operation','','change');self.g.locator('#q-out .calc-switch',has_text='HEATING').click()
+  self.assertEqual(self.g.locator('#q-operation').input_value(),'heat');self.assertTrue(self.g.locator('#q-hvap').is_visible())
