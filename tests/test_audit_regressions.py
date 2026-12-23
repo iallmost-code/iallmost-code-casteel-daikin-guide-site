@@ -139,3 +139,24 @@ class AuditRegressions(unittest.TestCase):
  def test_no_mode_selected_offers_cooling_and_heating_buttons(self):
   self.charge('32','DH6VS','3');self.field('q-operation','','change');self.g.locator('#q-out .calc-switch',has_text='HEATING').click()
   self.assertEqual(self.g.locator('#q-operation').input_value(),'heat');self.assertTrue(self.g.locator('#q-hvap').is_visible())
+ def tc(self,model,tons,sc,sh):
+  self.charge('32',model,tons);self.field('q-ls',105);self.field('q-lt',105-sc)
+  if sh is not None:self.field('q-ss',45);self.field('q-st',45+sh)
+  return self.g.locator('#q-out > strong').inner_text()
+ def test_tc_targets_and_txv_steps(self):
+  # IOD-4056B p.11 and IOD-4061C p.9
+  for model,tons,sc,sh in [('DH7TC','3',6,16),('DH7TC','5',6,16),('DC7TC','3',7,11),('DC7TC','5',6,11)]:
+   self.assertIn('within target',self.tc(model,tons,sc,sh),(model,tons))
+   self.assertIn('UNDERCHARGED',self.tc(model,tons,sc-3,sh+4),(model,tons))
+   self.assertIn('OVERCHARGED',self.tc(model,tons,sc+3,sh-4),(model,tons))
+   self.assertIn('do not add',self.tc(model,tons,sc-3,sh-4),(model,tons))
+   self.assertIn('do not remove',self.tc(model,tons,sc+3,sh+4),(model,tons))
+   self.assertIn('enter the suction',self.tc(model,tons,sc-3,None),(model,tons))
+ def test_tc_pressure_tables_and_line_set(self):
+  self.charge('32','DH7TC','3');self.assertEqual(self.g.evaluate('()=>[__chgcalc.satIn(__chgcalc.r32pt().liq,675),__chgcalc.satIn(__chgcalc.r32pt().suc,40)]'),[156,-7])
+  for model,rate,out in [('DH7TC',2,'19.3'),('DC7TC',0,'21')]:
+   self.charge('32',model,'3');self.field('q-pipe',rate,'change');self.field('q-len',50);self.assertIn(out,self.g.locator('#q-line-out').text_content(),model)
+ def test_dh7tc_heating_superheat_is_5(self):
+  self.charge('32','DH7TC','3');self.field('q-operation','heat','change');self.g.locator('#q-heating-location').check()
+  self.field('q-ss',30);self.field('q-st',35);out=self.g.locator('#q-out').inner_text()
+  self.assertIn('within reference',out);self.assertIn('by weight',out);self.assertNotIn('UNDERCHARGED',out)
