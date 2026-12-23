@@ -285,6 +285,25 @@ class GuideTests(unittest.TestCase):
         self.page.locator('#inline .open').first.click()
         self.assertIn('high power supply voltage', self.page.locator('.codehit').text_content())
 
+    def test_equipment_lookup_finds_r410a_fit_units(self):
+        self.page.locator('aside button[data-page=models]').first.click()
+        cases = [('DZ6VSA3610A', 'DZ6VSA36*', '15', 'DZ6VSA', '3.0'), ('DX6VSS3610', 'DX6VSS36*', '15', 'DX6VSS', '3.0'),
+                 ('DX6VSA3610', 'DX6VSA36*', '13', 'DX6VSA', '3.0'), ('DZ6VSA421EA', 'DZ6VSA421E*', None, 'DZ6VSAE', '3.5')]
+        for typed, record, target, unit, size in cases:
+            self.page.locator('aside button[data-page=models]').first.click()
+            self.page.fill('#eu-query', typed)
+            self.page.locator('#eu-search button[type=submit]').click()
+            self.assertEqual(self.page.locator('#eu-model-name').text_content(), record, typed)
+            self.assertIn('R-410A', self.page.locator('#eu-model-kind').text_content())
+            note = self.page.locator('#eu-charge-context').text_content()
+            self.assertNotIn('R-32', note)
+            if target:
+                self.assertIn('target %s \u00b1 1' % target, note)
+            self.page.locator('[data-eu-tab=charging]').click()
+            self.page.locator('#eu-open-charge').click()
+            self.assertEqual(self.page.locator('#q-unit').input_value(), unit)
+            self.assertEqual(self.page.locator('#q-tons').input_value(), size)
+
     def test_e30_service_bulletin_matches_daikin_text(self):
         html = (self.site / 'index.html').read_text(encoding='utf-8')
         for text in ['TSB C-GN-SP-0095', 'May 22, 2026', '2545135', '2573265', '2559717', '2573266',
