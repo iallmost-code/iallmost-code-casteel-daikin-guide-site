@@ -275,6 +275,16 @@ class GuideTests(unittest.TestCase):
         # The EAF test is the outdoor unit's refrigerant, not the indoor coil's
         self.assertNotIn('indoor coil refrigerant', self.page.locator('#tsb-c-gn-ot-0077').text_content())
 
+    def test_fault_code_search_puts_the_code_row_first(self):
+        # numeric, digit-letter, mixed-case and underscore forms
+        for code, shown in [('43', '43'), ('15', '15'), ('0A', '0A'), ('10', '10'), ('EbL', 'EBL'), ('E100', 'E100'), ('E_AF', 'E_AF')]:
+            self.page.fill('#global-search', code)
+            first = self.page.locator('#inline .open').first
+            self.assertTrue(first.text_content().strip().upper().startswith(shown + '  \u00b7  '), (code, first.text_content()[:80]))
+        self.page.fill('#global-search', '43')
+        self.page.locator('#inline .open').first.click()
+        self.assertIn('high power supply voltage', self.page.locator('.codehit').text_content())
+
     def test_e30_service_bulletin_matches_daikin_text(self):
         html = (self.site / 'index.html').read_text(encoding='utf-8')
         for text in ['TSB C-GN-SP-0095', 'May 22, 2026', '2545135', '2573265', '2559717', '2573266',

@@ -7096,15 +7096,31 @@ function norm(s){return s.toLowerCase().replace(/[^a-z0-9]/g,'')}
 for(const [key,sec] of Object.entries(ids))for(const card of doc('sec-'+sec).querySelectorAll('.ref-card')){
 const t=card.querySelector('.fault-platform-label,summary span,.card-header-static span,summary,.card-header-static')?.textContent.trim()||card.dataset.search?.slice(0,58)
 if(t)rows.push({key,card,t,hay:norm(t+' '+card.dataset.search+' '+card.textContent)})}
+// Index only columns whose table headers identify a displayed fault code.
 const exact=new Map()
+function codeKeys(value){
+ const clean=value.trim().toUpperCase().replace(/\*\d+/g,'')
+ const values=clean.split(/\s*[/,]\s*/).map(v=>v.trim())
+ const parenthetical=clean.match(/\(([A-Z][A-Z0-9_.-]{1,6})\)\s*$/)
+ if(parenthetical)values.push(parenthetical[1])
+ return [...new Set(values.filter(v=>/^(?:[0-9]{1,3}|[0-9][A-Z]|[A-Z][A-Z0-9_.-]{1,6})$/.test(v)&&!['NONE','OFF','ON','RUN','NORMAL','N/A'].includes(v)).map(norm))]
+}
 for(const row of rows.filter(r=>r.key==='fault')){
-for(const tr of row.card.querySelectorAll('tr'))for(const td of [...tr.cells].slice(0,2)){
-const code=td.textContent.trim().toUpperCase()
-if(!/^[A-Z][A-Z0-9.-]{1,6}$/.test(code))continue
-const key=norm(code)
-if(!exact.has(key))exact.set(key,new Map())
-exact.get(key).set(row,tr)
-}}
+ for(const table of row.card.querySelectorAll('table')){
+  const headings=[...table.rows[0].cells].map(c=>c.textContent.trim().toLowerCase())
+  const columns=headings.flatMap((h,i)=>/^(code|thermostat display|control board led display|error code|pcb led display|7 segment led display|7-segment led code)$/.test(h)||h==='led status'&&headings.includes('fault description')?[i]:[])
+  if(headings[0]?.startsWith('items below are messages only displayed'))columns.push(0,1)
+  for(const tr of [...table.rows].slice(1)){
+   for(const col of columns){
+    for(const key of codeKeys(tr.cells[col]?.textContent||'')){
+     if(!exact.has(key))exact.set(key,new Map())
+     if(!exact.get(key).has(row))exact.get(key).set(row,tr)
+    }
+   }
+  }
+ }
+}
+const searchMode=()=>mode==='Search'||mode==='Reference library'
 const find=re=>rows.findIndex(r=>re.test(r.t))
 const bullets=[find(/0097/),find(/0095/)], shortcuts=[find(/terminal maps/i),find(/comm bus bias/i),find(/heater kit/i)]
 let saved=[],recent=[],current='start',mode='',cursor=0
@@ -7168,10 +7184,12 @@ const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&g
 function line(i,short=false){
 const r=rows[i];if(!r)return ''
 let title=r.t.replace(/›$/,'').trim()
-if(!short&&mode==='Search'&&exact.get(norm($('query').value))?.has(r))title=$('query').value.toUpperCase()+'  ·  '+title
+const hit=!short&&searchMode()?exact.get(norm($('query').value))?.get(r):null
+if(hit)title=$('query').value.toUpperCase()+'  ·  '+title
+const preview=hit?[...hit.cells].slice(-Math.min(hit.cells.length-1,3)).map(c=>c.textContent.trim()).filter(Boolean).join(' · '):''
 if(short){title=title.split(' · ').pop();if(i===shortcuts[0])title='Wiring by system type';if(i===shortcuts[1])title='Communication bus bias voltage'}
 const pin=saved.includes(i)
-return `<div class="line"><button class="open" data-row="${i}">${short&&bullets.includes(i)?'<small>'+r.t.split(' · ')[0].replace('TSB ','')+'</small>':I(shortcuts.includes(i)?'cable':tools[r.key][1])}<span>${esc(title)}</span></button><button class="${pin?'pinned':''}" data-save="${i}" aria-label="${pin?'Remove bookmark':'Save reference'}" title="${pin?'Remove bookmark':'Save reference'}">${I('bookmark')}</button></div>`
+return `<div class="line"><button class="open" data-row="${i}">${short&&bullets.includes(i)?'<small>'+r.t.split(' · ')[0].replace('TSB ','')+'</small>':I(shortcuts.includes(i)?'cable':tools[r.key][1])}<span>${esc(title)}${preview?'<small class="fault-preview" style="display:block;white-space:normal;font-weight:400;line-height:1.35;margin-top:5px;text-transform:none;letter-spacing:normal">'+esc(preview.slice(0,280))+(preview.length>280?'…':'')+'</small>':''}</span></button><button class="${pin?'pinned':''}" data-save="${i}" aria-label="${pin?'Remove bookmark':'Save reference'}" title="${pin?'Remove bookmark':'Save reference'}">${I('bookmark')}</button></div>`
 }
 function home(){
 $('view').innerHTML=`
@@ -7217,7 +7235,8 @@ return}
 const r=doc('page-'+k);r.checked=true;r.dispatchEvent(new Event('change'));window.scrollTo({top:0,behavior:'instant'})
 }
 function openRow(i){
-const hit=mode==='Search'&&!$('inline').hidden?exact.get(norm(bar.value))?.get(rows[i]):null
+const query=$('modal').open?$('query').value:!$('inline').hidden?bar.value:''
+const hit=searchMode()&&query?exact.get(norm(query))?.get(rows[i]):null
 document.querySelectorAll('.codehit').forEach(el=>el.classList.remove('codehit'))
 hit?.classList.add('codehit')
 let {card,key}=rows[i];recent=[i,...recent.filter(n=>n!==i)].slice(0,30);go(key)
@@ -7234,12 +7253,12 @@ function results(){
 let q=$('query').value.trim(),v=norm(q),words=q.split(/\s+/).map(norm)
 let items=(mode==='Saved'?saved:mode==='Recent'?recent:rows.map((_,i)=>i)).filter(i=>rows[i]&&words.every(w=>rows[i].hay.includes(w)))
 const matches=exact.get(v)
-if(matches?.size&&mode==='Search')items=[...matches.keys()].map(r=>rows.indexOf(r)).concat(items.filter(i=>!matches.has(rows[i])&&norm(rows[i].t).includes(v)))
+if(matches?.size&&searchMode())items=[...matches.keys()].map(r=>rows.indexOf(r)).concat(items.filter(i=>!matches.has(rows[i])&&norm(rows[i].t).includes(v)))
 else if(v){let rank=i=>norm(rows[i].t).includes(v)?0:rows[i].hay.indexOf(v)>=0?rows[i].hay.indexOf(v)+1:1e7;items.sort((a,b)=>rank(a)-rank(b))}
 let html=''
 if(mode==='Search'||mode==='Reference library'){
-html=pages.slice(1).filter(k=>v?norm(tools[k][0]+' '+tools[k][3]).includes(v):mode==='Search'&&primary.includes(k)).map(k=>`<div class="line"><button class="open" data-page="${k}">${I(tools[k][1])}${tools[k][0]}</button></div>`).join('')
-if(v&&/[0-9]/.test(v)&&v.length>=4)html='<div class="line"><button class="open" data-model="yes">'+I('box')+'Find equipment · '+esc(q)+'</button></div>'+html
+html=pages.slice(1).filter(k=>matches?.size?false:v?norm(tools[k][0]+' '+tools[k][3]).includes(v):mode==='Search'&&primary.includes(k)).map(k=>`<div class="line"><button class="open" data-page="${k}">${I(tools[k][1])}${tools[k][0]}</button></div>`).join('')
+if(v&&!matches?.size&&/[0-9]/.test(v)&&v.length>=4)html='<div class="line"><button class="open" data-model="yes">'+I('box')+'Find equipment · '+esc(q)+'</button></div>'+html
 }
 $('list').innerHTML=html+(items.length?items.map(i=>line(i)).join(''):`<p class="hint">${q?'No matching reference cards. Try a shorter model or code.':mode==='Saved'?'Use the bookmark beside a reference to save it here.':'References you open from the overview or search will appear here.'}</p>`)
 $('list').scrollTop=0;cursor=-1
@@ -7258,7 +7277,7 @@ if(d.furnace)document.querySelector('.start-btn[data-q=furnace]').click()
 if(d.mode)show(d.mode)
 if(d.q)show('Search',d.q)
 if(d.row){if(!$('inline').hidden&&!$('modal').open)mode='Search';openRow(+d.row)}
-if(d.model){const model=bar.value.trim();go('models');doc('eu-query').value=model;doc('eu-search').requestSubmit()}
+if(d.model){const model=($('modal').open?$('query').value:bar.value).trim();go('models');doc('eu-query').value=model;doc('eu-search').requestSubmit()}
 if(d.save){const i=+d.save;saved=saved.includes(i)?saved.filter(n=>n!==i):[i,...saved];try{localStorage.setItem('daikin.saved.v1',JSON.stringify(saved.map(i=>identity(rows[i]))))}catch{}
 if(!$('inline').hidden&&!$('modal').open){inlineSearch();return}if(current==='start')home();if(current==='wiring'&&!$('modal').open)go('wiring')
 if($('modal').open){let y=$('list').scrollTop;results();$('list').scrollTop=y}}
